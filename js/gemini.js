@@ -1,8 +1,9 @@
-// Gemini: chiede a Google di trasformare una foto in disegno.
+// Gemini: chiede a Google di riconoscere un capo e di farne il disegno.
 // Si usa solo nel metodo automatico, con la chiave della persona.
 
 const indirizzoGemini = 'https://generativelanguage.googleapis.com/v1beta/interactions';
-const modelloGemini = 'gemini-nano-banana-2.1';
+const modelloDisegno = 'gemini-nano-banana-2.1';
+const modelloRiconoscimento = 'gemini-3.8-flash';
 
 // # Le funzioni
 
@@ -67,24 +68,21 @@ const trovaImmagine = (risposta) => {
 };
 
 /*
-  chiediDisegno: manda foto e testo a Google e restituisce il disegno come file
+  inviaAGoogle: manda foto e testo a un modello e restituisce la sua risposta
 
   STEPS
-  1 - Rimpicciolisci la foto
-  2 - Manda la richiesta con la chiave
-  3 - Se Google risponde con un errore, spiegalo
-  4 - Prendi l'immagine dalla risposta e trasformala in un file
+  1 - Manda la richiesta con la chiave
+  2 - Se Google risponde con un errore, spiegalo
+  3 - Altrimenti restituisci la risposta come oggetto
 */
-const chiediDisegno = async (foto, testo, chiave) => {
-  const fotoTesto = await riduciFoto(foto);
-
+const inviaAGoogle = async (modello, fotoTesto, testo, chiave) => {
   let risposta;
   try {
     risposta = await fetch(indirizzoGemini, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': chiave },
       body: JSON.stringify({
-        model: modelloGemini,
+        model: modello,
         input: [
           { type: 'image', mime_type: 'image/jpeg', data: fotoTesto },
           { type: 'text', text: testo }
@@ -98,8 +96,70 @@ const chiediDisegno = async (foto, testo, chiave) => {
   if (!risposta.ok) {
     throw new Error(spiegaErrore(risposta.status));
   }
+  return risposta.json();
+};
 
-  const immagine = trovaImmagine(await risposta.json());
+// Il testo della domanda: l'elenco dei tipi viene da dati.js, così è sempre aggiornato
+const creaDomandaRiconoscimento = () => {
+  const elencoTipi = tipiCapo.map((tipo) => `${tipo.id} (${tipo.etichetta})`).join(', ');
+  return `Guarda il capo di abbigliamento nella foto. Rispondi solo con un oggetto JSON, senza altro testo, con queste chiavi:
+"tipo": uno di questi codici: ${elencoTipi}. Se nella foto non c'è un capo di abbigliamento scrivi "nessuno".
+"fantasia": tintaUnita, righe, quadri oppure multicolore (anche per stampe e decori vistosi).
+"vestibilita": aderente, regolare oppure ampia.
+"nome": un nome breve in italiano, al massimo 4 parole, per esempio "Felpa azzurra" o "Blazer graffiti", senza marche.`;
+};
+
+// Unisce tutti i pezzi di testo della risposta
+const trovaTesto = (risposta) => {
+  let testo = '';
+  if (Array.isArray(risposta.steps)) {
+    risposta.steps.forEach((passaggio) => {
+      if (passaggio.type === 'model_output' && Array.isArray(passaggio.content)) {
+        passaggio.content.forEach((contenuto) => {
+          if (contenuto.type === 'text') {
+            testo = testo + contenuto.text;
+          }
+        });
+      }
+    });
+  }
+  return testo;
+};
+
+/*
+  riconosciCapo: chiede a Google che capo c'è nella foto
+
+  STEPS
+  1 - Manda la foto con la domanda
+  2 - Prendi dalla risposta la parte tra le graffe e leggila come oggetto
+  3 - Controlla ogni valore: l'AI può inventare, noi accettiamo solo quelli previsti
+*/
+const riconosciCapo = async (fotoTesto, chiave) => {
+  const testo = trovaTesto(await inviaAGoogle(modelloRiconoscimento, fotoTesto, creaDomandaRiconoscimento(), chiave));
+
+  let capo;
+  try {
+    capo = JSON.parse(testo.slice(testo.indexOf('{'), testo.lastIndexOf('}') + 1));
+  } catch (errore) {
+    throw new Error('Non ho capito che capo è. Riprova con una foto più chiara.');
+  }
+  if (!trovaTipo(capo.tipo)) {
+    throw new Error('Nella foto non riconosco un capo. Riprova con il capo intero e bene in luce.');
+  }
+
+  const fantasiaValida = ['tintaUnita', 'righe', 'quadri', 'multicolore'].includes(capo.fantasia);
+  const vestibilitaValida = ['aderente', 'regolare', 'ampia'].includes(capo.vestibilita);
+  return {
+    tipo: capo.tipo,
+    fantasia: fantasiaValida ? capo.fantasia : '',
+    vestibilita: vestibilitaValida ? capo.vestibilita : 'regolare',
+    nome: typeof capo.nome === 'string' ? capo.nome.trim().slice(0, 40) : ''
+  };
+};
+
+// Chiede il disegno e lo restituisce come file
+const chiediDisegno = async (fotoTesto, testo, chiave) => {
+  const immagine = trovaImmagine(await inviaAGoogle(modelloDisegno, fotoTesto, testo, chiave));
   if (!immagine) {
     throw new Error('Google non ha restituito un disegno. Prova con una foto più chiara del solo capo.');
   }

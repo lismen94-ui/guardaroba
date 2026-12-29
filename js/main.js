@@ -51,12 +51,15 @@ const bottoneTogliChiave = document.getElementById('bottone-togli-chiave');
 const inputFotoScatta = document.getElementById('foto-scatta');
 const inputFotoGalleria = document.getElementById('foto-galleria');
 const bottoneRifai = document.getElementById('bottone-rifai');
+const sceltaTipo = document.getElementById('scelta-tipo');
 const messaggioDisegno = document.getElementById('messaggio-disegno');
 const messaggioAggiungi = document.getElementById('messaggio-aggiungi');
 
 // # Preparazione: i dati
 let dati = leggiDati();
 let ultimaFoto = null; // l'ultima foto scattata, per poter rifare il disegno
+let riconosciuto = null; // quello che Google ha capito dell'ultima foto
+let nomeScritto = false; // true se il nome l'ha scritto la persona: allora non si tocca
 let disegnoPronto = ''; // il disegno ritagliato, in attesa di essere salvato
 
 // # Funzioni di supporto
@@ -460,6 +463,16 @@ const leggiFormCapo = () => {
   };
 };
 
+// Scrive il nome da solo, se c'è un disegno e la persona non ne ha già scritto uno
+const aggiornaNome = () => {
+  if (nomeScritto || disegnoPronto === '') {
+    return;
+  }
+  const capo = leggiFormCapo();
+  const stessoCapo = riconosciuto && riconosciuto.tipo === capo.tipo && riconosciuto.nome !== '';
+  inputNome.value = stessoCapo ? riconosciuto.nome : creaNome(capo);
+};
+
 const svuotaAnteprima = () => {
   disegnoPronto = '';
   anteprimaDisegno.classList.add('nascosto');
@@ -469,6 +482,8 @@ const svuotaAnteprima = () => {
 // Mostra le istruzioni e i bottoni del metodo scelto
 const mostraMetodo = (metodo) => {
   messaggioDisegno.textContent = '';
+  // Il menu del tipo è uno solo: nel metodo gratis serve prima, in quello automatico dopo
+  document.getElementById('posto-tipo-' + metodo).append(sceltaTipo);
   bottoniMetodo.forEach((bottone) => {
     const scelto = bottone.dataset.metodo === metodo;
     bottone.classList.toggle('attivo', scelto);
@@ -509,12 +524,38 @@ const mostraDisegno = (file) => {
     if (risultato.multicolore) {
       selectFantasia.value = 'multicolore';
     }
-    messaggioDisegno.textContent = 'Ecco il capo ritagliato. Colore e fantasia li ho letti dal disegno: controllali qui sotto.';
+    if (riconosciuto && riconosciuto.fantasia !== '') {
+      selectFantasia.value = riconosciuto.fantasia; // Google la capisce meglio di noi
+    }
+    aggiornaNome();
+    messaggioDisegno.textContent = 'Ecco il capo ritagliato. Controlla che il tipo di capo e i dati qui sotto siano giusti.';
   };
   immagine.onerror = () => {
     messaggioDisegno.textContent = 'Non riesco ad aprire questo file: prova con un JPG o un PNG.';
   };
   immagine.src = URL.createObjectURL(file);
+};
+
+// Il tipo scelto si ricorda: tornando da Gemini la pagina potrebbe ricaricarsi
+const chiaveUltimoTipo = 'guardaroba-ultimo-tipo';
+
+const ricordaTipo = () => {
+  try {
+    localStorage.setItem(chiaveUltimoTipo, selectTipo.value);
+  } catch (errore) {
+    console.warn('Tipo non ricordato.', errore);
+  }
+};
+
+const ripristinaTipo = () => {
+  try {
+    const idTipo = localStorage.getItem(chiaveUltimoTipo);
+    if (trovaTipo(idTipo)) {
+      selectTipo.value = idTipo;
+    }
+  } catch (errore) {
+    console.warn('Tipo non ripristinato.', errore);
+  }
 };
 
 // # Metodo gratis: il disegno lo fa la persona con il suo Gemini
@@ -602,19 +643,28 @@ const gestisciTogliChiave = () => {
 
   STEPS
   1 - Blocca i bottoni, così non si paga due volte per sbaglio
-  2 - Chiedi il disegno a Google
-  3 - Se arriva, trattalo come un disegno caricato a mano
+  2 - Se la foto è nuova, chiedi a Google che capo è e compila il form
+  3 - Chiedi il disegno, con il testo adatto a quel tipo di capo
   4 - Se c'è un errore, spiega cosa fare
   5 - Riattiva i bottoni in ogni caso
 */
 const creaDisegnoAutomatico = async () => {
   const comandi = [inputFotoScatta, inputFotoGalleria, bottoneRifai, selectTipo];
   comandi.forEach((comando) => { comando.disabled = true; });
-  messaggioDisegno.textContent = 'Sto creando il disegno, può volerci fino a un minuto...';
+  const chiave = leggiChiave();
 
   try {
-    const disegno = await chiediDisegno(ultimaFoto, creaTestoGemini(selectTipo.value), leggiChiave());
-    mostraDisegno(disegno);
+    const fotoTesto = await riduciFoto(ultimaFoto);
+    if (!riconosciuto) {
+      messaggioDisegno.textContent = 'Guardo che capo è...';
+      riconosciuto = await riconosciCapo(fotoTesto, chiave);
+      selectTipo.value = riconosciuto.tipo;
+      selectVestibilita.value = riconosciuto.vestibilita;
+    }
+
+    const etichetta = trovaTipo(selectTipo.value).etichetta;
+    messaggioDisegno.textContent = `Capo: ${etichetta}. Sto creando il disegno, può volerci fino a un minuto...`;
+    mostraDisegno(await chiediDisegno(fotoTesto, creaTestoGemini(selectTipo.value), chiave));
   } catch (errore) {
     messaggioDisegno.textContent = errore.message;
   }
@@ -628,6 +678,8 @@ const leggiFotoAutomatica = (evento) => {
   evento.target.value = ''; // così si può scegliere di nuovo la stessa foto
   if (file) {
     ultimaFoto = file;
+    riconosciuto = null;
+    svuotaAnteprima();
     creaDisegnoAutomatico();
   }
 };
@@ -648,7 +700,7 @@ const aggiungiCapo = (evento) => {
     return;
   }
   if (capo.disegno === '') {
-    messaggioAggiungi.textContent = 'Manca il disegno: crealo al punto 2.';
+    messaggioAggiungi.textContent = 'Manca il disegno: crealo al punto 1.';
     return;
   }
 
@@ -664,6 +716,8 @@ const aggiungiCapo = (evento) => {
   formCapo.reset();
   svuotaAnteprima();
   ultimaFoto = null;
+  riconosciuto = null;
+  nomeScritto = false;
   bottoneRifai.classList.add('nascosto');
   bottoneCondividi.classList.add('nascosto');
   messaggioDisegno.textContent = '';
@@ -721,9 +775,14 @@ bottoniMetodo.forEach((bottone) => {
 });
 inputDisegno.addEventListener('change', () => {
   if (inputDisegno.files[0]) {
+    riconosciuto = null;
     mostraDisegno(inputDisegno.files[0]);
   }
 });
+// Se si cancella il nome, l'app torna a scriverlo da sola
+inputNome.addEventListener('input', () => { nomeScritto = inputNome.value.trim() !== ''; });
+[selectTipo, inputColore, selectFantasia].forEach((campo) => campo.addEventListener('change', aggiornaNome));
+selectTipo.addEventListener('change', ricordaTipo);
 bottoneCopia.addEventListener('click', apriGemini);
 inputFotoCondividere.addEventListener('change', preparaCondivisione);
 bottoneCondividi.addEventListener('click', condividiFoto);
@@ -739,5 +798,6 @@ occasioni.forEach((occasione) => aggiungiOpzione(selectOccasione, occasione.id, 
 tipiCapo.forEach((tipo) => aggiungiOpzione(selectTipo, tipo.id, tipo.etichetta));
 stampaArmadio();
 proponiOutfit();
+ripristinaTipo();
 aggiornaChiave();
 riceviDisegnoCondiviso();

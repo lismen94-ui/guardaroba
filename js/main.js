@@ -1,0 +1,743 @@
+// Main: collega la pagina HTML alle funzioni degli altri file.
+
+/*
+  STEPS
+  1 - Preparazione: prendi gli elementi della pagina e i dati salvati
+  2 - Raccolta dati: leggi quello che l'utente scrive o sceglie
+  3 - Elaborazione: chiedi gli outfit allo stylist
+  4 - Output: disegna il risultato nella pagina
+*/
+
+// # Preparazione: gli elementi della pagina
+const bottoniMenu = document.querySelectorAll('.bottone-menu');
+const sezioni = document.querySelectorAll('main > section');
+
+const formOutfit = document.getElementById('form-outfit');
+const selectOccasione = document.getElementById('occasione');
+const inputTemperatura = document.getElementById('temperatura');
+const selectCapoFisso = document.getElementById('capo-fisso');
+const messaggioOggi = document.getElementById('messaggio-oggi');
+const listaOutfit = document.getElementById('lista-outfit');
+const riassuntoScelte = document.getElementById('riassunto-scelte');
+const frecce = document.getElementById('frecce');
+const contatore = document.getElementById('contatore');
+const bottonePrecedente = document.getElementById('bottone-precedente');
+const bottoneSuccessivo = document.getElementById('bottone-successivo');
+const bottoneMeteo = document.getElementById('bottone-meteo');
+
+const listaCapi = document.getElementById('lista-capi');
+const messaggioArmadio = document.getElementById('messaggio-armadio');
+const bottoneEsporta = document.getElementById('bottone-esporta');
+const inputImporta = document.getElementById('input-importa');
+
+const formCapo = document.getElementById('form-capo');
+const inputDisegno = document.getElementById('disegno');
+const anteprimaDisegno = document.getElementById('anteprima-disegno');
+const anteprimaVuota = document.getElementById('anteprima-vuota');
+const bottoneCopia = document.getElementById('bottone-copia');
+const inputNome = document.getElementById('nome-capo');
+const selectTipo = document.getElementById('tipo-capo');
+const inputColore = document.getElementById('colore-capo');
+const selectFantasia = document.getElementById('fantasia-capo');
+const selectVestibilita = document.getElementById('vestibilita-capo');
+const bottoniMetodo = document.querySelectorAll('.bottone-metodo');
+const inputFotoCondividere = document.getElementById('foto-da-condividere');
+const bottoneCondividi = document.getElementById('bottone-condividi');
+const senzaChiave = document.getElementById('senza-chiave');
+const conChiave = document.getElementById('con-chiave');
+const inputChiave = document.getElementById('chiave');
+const bottoneSalvaChiave = document.getElementById('bottone-salva-chiave');
+const bottoneTogliChiave = document.getElementById('bottone-togli-chiave');
+const inputFotoScatta = document.getElementById('foto-scatta');
+const inputFotoGalleria = document.getElementById('foto-galleria');
+const bottoneRifai = document.getElementById('bottone-rifai');
+const messaggioDisegno = document.getElementById('messaggio-disegno');
+const messaggioAggiungi = document.getElementById('messaggio-aggiungi');
+
+// # Preparazione: i dati
+let dati = leggiDati();
+let ultimaFoto = null; // l'ultima foto scattata, per poter rifare il disegno
+let disegnoPronto = ''; // il disegno ritagliato, in attesa di essere salvato
+
+// # Funzioni di supporto
+
+// Data di oggi come 2026-12-29: 'sv' è il formato svedese, che la scrive così
+const calcolaOggi = () => new Date().toLocaleDateString('sv');
+
+const aggiungiOpzione = (select, valore, etichetta) => {
+  const opzione = document.createElement('option');
+  opzione.value = valore;
+  opzione.textContent = etichetta;
+  select.append(opzione);
+};
+
+const creaBottone = (testo, azione) => {
+  const bottone = document.createElement('button');
+  bottone.type = 'button';
+  bottone.textContent = testo;
+  bottone.addEventListener('click', azione);
+  return bottone;
+};
+
+const mostraSezione = (idSezione) => {
+  sezioni.forEach((sezione) => {
+    sezione.classList.toggle('nascosto', sezione.id !== idSezione);
+  });
+  bottoniMenu.forEach((bottone) => {
+    bottone.classList.toggle('attivo', bottone.dataset.sezione === idSezione);
+  });
+};
+
+const creaImmagine = (capo) => {
+  const immagine = document.createElement('img');
+  immagine.src = capo.disegno;
+  immagine.alt = capo.nome;
+  return immagine;
+};
+
+// # Armadio
+
+const svuotaOutfit = () => {
+  listaOutfit.innerHTML = '';
+  messaggioOggi.textContent = '';
+  frecce.classList.add('nascosto');
+};
+
+/*
+  STEPS
+  1 - Svuota la lista e scrivi quanti capi ci sono
+  2 - Per ogni capo crea una scheda con disegno, nome e bottoni
+  3 - Aggiorna il menu "Parti da questo capo", tenendo la scelta fatta
+*/
+const stampaArmadio = () => {
+  listaCapi.innerHTML = '';
+  if (dati.capi.length === 0) {
+    messaggioArmadio.textContent = 'L\'armadio è vuoto. Vai su Aggiungi per inserire il primo capo.';
+  } else {
+    messaggioArmadio.textContent = `Capi nell'armadio: ${dati.capi.length}`;
+  }
+
+  dati.capi.forEach((capo) => {
+    const scheda = document.createElement('article');
+    scheda.className = 'capo';
+
+    // textContent e non innerHTML: così un testo scritto dall'utente non può diventare codice
+    const nome = document.createElement('p');
+    nome.textContent = capo.nome;
+
+    const bottoni = document.createElement('div');
+    bottoni.className = 'bottoni';
+    bottoni.append(
+      creaBottone('Abbina', () => abbinaCapo(capo)),
+      creaBottone('Elimina', () => eliminaCapo(capo))
+    );
+
+    scheda.append(creaImmagine(capo), nome, bottoni);
+    listaCapi.append(scheda);
+  });
+
+  const sceltaAttuale = selectCapoFisso.value;
+  selectCapoFisso.innerHTML = '';
+  aggiungiOpzione(selectCapoFisso, '', 'Nessuno in particolare');
+  dati.capi.forEach((capo) => aggiungiOpzione(selectCapoFisso, capo.id, capo.nome));
+  if (dati.capi.some((capo) => capo.id === sceltaAttuale)) {
+    selectCapoFisso.value = sceltaAttuale;
+  }
+};
+
+// Restituisce true se il salvataggio è riuscito
+const salvaEStampa = () => {
+  const salvato = salvaDati(dati);
+  stampaArmadio();
+  if (!salvato) {
+    messaggioArmadio.textContent = 'Memoria del browser piena o non disponibile: le modifiche non sono state salvate.';
+  }
+  return salvato;
+};
+
+const eliminaCapo = (capoDaEliminare) => {
+  if (confirm(`Eliminare "${capoDaEliminare.nome}"?`)) {
+    dati.capi = dati.capi.filter((capo) => capo.id !== capoDaEliminare.id);
+    salvaEStampa();
+    proponiOutfit();
+  }
+};
+
+// Dall'armadio: propone outfit costruiti attorno a quel capo
+const abbinaCapo = (capo) => {
+  selectCapoFisso.value = capo.id;
+  mostraSezione('oggi');
+  proponiOutfit();
+};
+
+// # Outfit del giorno
+
+const trovaMancanti = () => {
+  const necessari = [
+    { categoria: 'sopra', testo: 'una maglia o camicia' },
+    { categoria: 'pantalone', testo: 'un pantalone o una gonna' },
+    { categoria: 'scarpe', testo: 'un paio di scarpe' }
+  ];
+  return necessari.filter((necessario) => {
+    return !dati.capi.some((capo) => trovaTipo(capo.tipo).categoria === necessario.categoria);
+  });
+};
+
+const votaOutfit = (outfit, voto) => {
+  elencaCoppie(outfit).forEach((coppia) => {
+    let nuovoVoto = voto;
+    if (dati.voti[coppia]) {
+      nuovoVoto = dati.voti[coppia] + voto;
+    }
+    // Il voto di una coppia resta tra -3 e 3
+    dati.voti[coppia] = Math.max(-3, Math.min(3, nuovoVoto));
+  });
+  return salvaEStampa();
+};
+
+const indossaOutfit = (outfit) => {
+  // Un solo outfit al giorno: l'ultima scelta sostituisce la precedente
+  dati.storico = dati.storico.filter((giorno) => giorno.data !== calcolaOggi());
+  dati.storico.push({ data: calcolaOggi(), idCapi: elencaCapi(outfit).map((capo) => capo.id) });
+  return salvaEStampa();
+};
+
+// "Camicia nera con jeans chiari", oppure "Blazer graffiti, camicia nera e jeans chiari"
+const creaTitolo = (outfit) => {
+  const scriviMinuscolo = (nome) => nome.charAt(0).toLowerCase() + nome.slice(1);
+  if (outfit.giacca) {
+    return `${outfit.giacca.nome}, ${scriviMinuscolo(outfit.sopra.nome)} e ${scriviMinuscolo(outfit.pantalone.nome)}`;
+  }
+  return `${outfit.sopra.nome} con ${scriviMinuscolo(outfit.pantalone.nome)}`;
+};
+
+/*
+  creaPalco: mette i capi uno sull'altro come se fossero indossati.
+  Le posizioni sono nel CSS: qui diamo a ogni disegno la classe della sua categoria.
+*/
+const creaPalco = (capi) => {
+  const palco = document.createElement('div');
+  palco.className = 'palco';
+
+  capi.forEach((capo) => {
+    const categoria = trovaTipo(capo.tipo).categoria;
+    const immagine = creaImmagine(capo);
+    immagine.className = categoria;
+    // Le gonne sono più corte: nel CSS hanno misure loro
+    if (capo.tipo === 'gonna' || capo.tipo === 'gonnaElegante') {
+      immagine.classList.add('gonna');
+    }
+    palco.append(immagine);
+    if (categoria === 'giacca') {
+      palco.classList.add('con-giacca');
+    }
+  });
+  return palco;
+};
+
+/*
+  STEPS
+  1 - Crea la scheda e il titolo
+  2 - Aggiungi l'elenco dei motivi
+  3 - Crea i tre bottoni e il messaggio di conferma
+  4 - Metti insieme palco e testi e restituisci la scheda
+*/
+const creaSchedaOutfit = (risultato) => {
+  const outfit = risultato.outfit;
+  const scheda = document.createElement('article');
+  scheda.className = 'outfit';
+
+  const titolo = document.createElement('h2');
+  titolo.textContent = creaTitolo(outfit);
+
+  const elencoMotivi = document.createElement('ul');
+  risultato.motivi.forEach((motivo) => {
+    const riga = document.createElement('li');
+    riga.textContent = motivo;
+    elencoMotivi.append(riga);
+  });
+
+  const conferma = document.createElement('p');
+  conferma.className = 'messaggio';
+  conferma.setAttribute('role', 'status');
+
+  const stampaConferma = (salvato, testo) => {
+    if (salvato) {
+      conferma.textContent = testo;
+    } else {
+      conferma.textContent = 'Non sono riuscito a salvare.';
+    }
+  };
+
+  const gestisciVoto = (voto) => {
+    bottoneMiPiace.disabled = true;
+    bottoneNonMiPiace.disabled = true;
+    stampaConferma(votaOutfit(outfit, voto), 'Voto salvato: ne terrò conto dalla prossima proposta.');
+  };
+
+  const bottoneMiPiace = creaBottone('Mi piace', () => gestisciVoto(1));
+  const bottoneNonMiPiace = creaBottone('Non mi piace', () => gestisciVoto(-1));
+  const bottoneIndossa = creaBottone('Lo metto oggi', () => {
+    stampaConferma(indossaOutfit(outfit), 'Segnato: nei prossimi giorni ti proporrò altro.');
+  });
+
+  const bottoni = document.createElement('div');
+  bottoni.className = 'bottoni';
+  bottoni.append(bottoneMiPiace, bottoneNonMiPiace, bottoneIndossa);
+
+  const testi = document.createElement('div');
+  testi.className = 'testi-outfit';
+  testi.append(titolo, elencoMotivi, bottoni, conferma);
+
+  scheda.append(creaPalco(elencaCapi(outfit)), testi);
+  return scheda;
+};
+
+// Quale outfit si sta guardando: 0 è il primo
+const calcolaPosizione = () => Math.round(listaOutfit.scrollLeft / listaOutfit.clientWidth);
+
+const aggiornaFrecce = () => {
+  const posizione = calcolaPosizione();
+  const quanti = listaOutfit.children.length;
+  contatore.textContent = `${posizione + 1} di ${quanti}`;
+  bottonePrecedente.disabled = posizione === 0;
+  bottoneSuccessivo.disabled = posizione >= quanti - 1;
+};
+
+const spostaOutfit = (passo) => {
+  const scheda = listaOutfit.children[calcolaPosizione() + passo];
+  if (scheda) {
+    listaOutfit.scrollTo({ left: scheda.offsetLeft - listaOutfit.offsetLeft, behavior: 'smooth' });
+  }
+};
+
+// Se manca una categoria mostra comunque i capi che ci sono, con lo spazio vuoto
+const mostraIncompleto = (mancanti) => {
+  const capiPresenti = [];
+  ['sopra', 'pantalone', 'scarpe'].forEach((categoria) => {
+    const capo = dati.capi.find((elemento) => trovaTipo(elemento.tipo).categoria === categoria);
+    if (capo) {
+      capiPresenti.push(capo);
+    }
+  });
+
+  const palco = creaPalco(capiPresenti);
+  mancanti.forEach((mancante) => {
+    const posto = document.createElement('p');
+    posto.className = 'posto-vuoto ' + mancante.categoria;
+    posto.textContent = 'Manca ' + mancante.testo;
+    palco.append(posto);
+  });
+
+  const scheda = document.createElement('article');
+  scheda.className = 'outfit';
+  const testi = document.createElement('div');
+  testi.className = 'testi-outfit';
+  const titolo = document.createElement('h2');
+  titolo.textContent = 'Manca ancora qualcosa';
+  const spiegazione = document.createElement('p');
+  spiegazione.textContent = `Aggiungi ${mancanti.map((mancante) => mancante.testo).join(', ')} e inizio a proporti gli outfit.`;
+  const bottone = creaBottone('Aggiungi un capo', () => mostraSezione('aggiungi'));
+  bottone.className = 'principale';
+  testi.append(titolo, spiegazione, bottone);
+  scheda.append(palco, testi);
+  listaOutfit.append(scheda);
+};
+
+/*
+  STEPS
+  1 - Se manca una categoria di capi, mostra il posto vuoto e fermati
+  2 - Leggi occasione, temperatura e capo di partenza
+  3 - Chiedi la classifica allo stylist
+  4 - Se è vuota spiega perché, altrimenti mostra i primi sei, uno per volta
+*/
+const proponiOutfit = () => {
+  svuotaOutfit();
+  const temperatura = Number(inputTemperatura.value);
+  const occasione = occasioni.find((elemento) => elemento.id === selectOccasione.value);
+  riassuntoScelte.textContent = `${occasione.etichetta}, ${temperatura}°. Cambia`;
+
+  const mancanti = trovaMancanti();
+  if (mancanti.length > 0) {
+    mostraIncompleto(mancanti);
+    return;
+  }
+
+  const classifica = creaClassifica(dati, {
+    occasione: selectOccasione.value,
+    temperatura: temperatura,
+    idCapoFisso: selectCapoFisso.value,
+    oggi: calcolaOggi()
+  });
+
+  if (classifica.length === 0) {
+    messaggioOggi.textContent = 'Nessuna combinazione rispetta le regole di stile. Prova un altro capo di partenza o aggiungi capi.';
+    const haScarpeSemplici = dati.capi.some((capo) => trovaTipo(capo.tipo).categoria === 'scarpe' && capo.fantasia === 'tintaUnita');
+    if (!haScarpeSemplici) {
+      messaggioOggi.textContent = 'Qui servono scarpe a tinta unita: quelle che hai sono multicolore e litigano con questo capo.';
+    }
+    return;
+  }
+
+  const haCappotto = dati.capi.some((capo) => trovaTipo(capo.tipo).categoria === 'giacca' && trovaTipo(capo.tipo).calore >= 4);
+  if (temperatura < 12 && !haCappotto) {
+    messaggioOggi.textContent = 'Fa freddo: nell\'armadio manca un cappotto o un piumino da mettere sopra.';
+  }
+
+  scegliOutfit(classifica, 6).forEach((risultato) => listaOutfit.append(creaSchedaOutfit(risultato)));
+  listaOutfit.scrollLeft = 0;
+  frecce.classList.remove('nascosto');
+  aggiornaFrecce();
+};
+
+// # Meteo: Open-Meteo è gratuito e non chiede registrazione
+
+// async/await: la funzione aspetta la risposta del sito prima di andare avanti
+const leggiMeteo = async (posizione) => {
+  try {
+    // Bastano due decimali: non serve la posizione precisa
+    const latitudine = posizione.coords.latitude.toFixed(2);
+    const longitudine = posizione.coords.longitude.toFixed(2);
+    const risposta = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${latitudine}&longitude=${longitudine}&current=apparent_temperature`);
+    const meteo = await risposta.json();
+    inputTemperatura.value = Math.round(meteo.current.apparent_temperature);
+    proponiOutfit();
+  } catch (errore) {
+    messaggioOggi.textContent = 'Meteo non raggiungibile: scrivi tu la temperatura.';
+  }
+};
+
+const usaMeteo = () => {
+  if (!navigator.geolocation) {
+    messaggioOggi.textContent = 'Posizione non disponibile: scrivi tu la temperatura.';
+    return;
+  }
+  messaggioOggi.textContent = 'Cerco il meteo...';
+  navigator.geolocation.getCurrentPosition(leggiMeteo, () => {
+    messaggioOggi.textContent = 'Posizione non concessa: scrivi tu la temperatura.';
+  });
+};
+
+// # Disegno arrivato dal menu Condividi (solo Android, con l'app installata)
+
+/*
+  STEPS
+  1 - Attiva sw.js, il file che riceve ciò che viene condiviso
+  2 - Se l'indirizzo finisce con ?condiviso, prendi il disegno che sw.js ha messo da parte
+  3 - Mostralo nella sezione Aggiungi
+*/
+const riceviDisegnoCondiviso = async () => {
+  if (!('serviceWorker' in navigator) || !window.isSecureContext || location.protocol === 'file:') {
+    return;
+  }
+  try {
+    await navigator.serviceWorker.register('./sw.js');
+    if (location.search === '?condiviso') {
+      history.replaceState(null, '', './');
+      mostraSezione('aggiungi');
+      const deposito = await caches.open('condivisi');
+      const risposta = await deposito.match('./disegno-condiviso');
+      if (risposta) {
+        mostraDisegno(await risposta.blob());
+        await deposito.delete('./disegno-condiviso');
+      }
+    }
+  } catch (errore) {
+    console.warn('Condivisione non disponibile.', errore);
+  }
+};
+
+// # Aggiunta di un capo
+
+const leggiFormCapo = () => {
+  return {
+    nome: inputNome.value.trim(),
+    tipo: selectTipo.value,
+    colore: inputColore.value,
+    fantasia: selectFantasia.value,
+    vestibilita: selectVestibilita.value,
+    disegno: disegnoPronto
+  };
+};
+
+const svuotaAnteprima = () => {
+  disegnoPronto = '';
+  anteprimaDisegno.classList.add('nascosto');
+  anteprimaVuota.classList.remove('nascosto');
+};
+
+// Mostra le istruzioni e i bottoni del metodo scelto
+const mostraMetodo = (metodo) => {
+  messaggioDisegno.textContent = '';
+  bottoniMetodo.forEach((bottone) => {
+    const scelto = bottone.dataset.metodo === metodo;
+    bottone.classList.toggle('attivo', scelto);
+    bottone.setAttribute('aria-pressed', scelto);
+    document.getElementById('metodo-' + bottone.dataset.metodo).classList.toggle('nascosto', !scelto);
+  });
+};
+
+/*
+  mostraDisegno: riceve un file immagine, lo ritaglia e riempie il form.
+  La usano tutti e due i metodi.
+
+  STEPS
+  1 - Apri il file come immagine
+  2 - Ritaglia il capo e leggi colore e fantasia
+  3 - Mostra l'anteprima e compila i campi
+*/
+const mostraDisegno = (file) => {
+  svuotaAnteprima();
+  messaggioAggiungi.textContent = '';
+
+  // Queste due funzioni partono dopo, quando l'immagine è stata caricata (o no)
+  const immagine = new Image();
+  immagine.onload = () => {
+    const risultato = preparaDisegno(immagine);
+    URL.revokeObjectURL(immagine.src);
+    if (!risultato) {
+      messaggioDisegno.textContent = 'Non trovo nessun capo: serve uno sfondo bianco uniforme.';
+      return;
+    }
+    disegnoPronto = risultato.disegno;
+    anteprimaDisegno.src = disegnoPronto;
+    anteprimaDisegno.classList.remove('nascosto');
+    anteprimaVuota.classList.add('nascosto');
+
+    inputColore.value = risultato.colore;
+    selectFantasia.value = 'tintaUnita';
+    if (risultato.multicolore) {
+      selectFantasia.value = 'multicolore';
+    }
+    messaggioDisegno.textContent = 'Ecco il capo ritagliato. Colore e fantasia li ho letti dal disegno: controllali qui sotto.';
+  };
+  immagine.onerror = () => {
+    messaggioDisegno.textContent = 'Non riesco ad aprire questo file: prova con un JPG o un PNG.';
+  };
+  immagine.src = URL.createObjectURL(file);
+};
+
+// # Metodo gratis: il disegno lo fa la persona con il suo Gemini
+
+const copiaTesto = async () => {
+  const testo = creaTestoGemini(selectTipo.value);
+  try {
+    await navigator.clipboard.writeText(testo);
+    return true;
+  } catch (errore) {
+    // Se il browser non permette di copiare, mostriamo il testo
+    prompt('Copia questo testo:', testo);
+    return false;
+  }
+};
+
+const apriGemini = async () => {
+  if (await copiaTesto()) {
+    messaggioDisegno.textContent = 'Testo copiato. In Gemini aggiungi la foto, incolla il testo e invia.';
+  }
+  window.open('https://gemini.google.com/app', '_blank', 'noopener');
+};
+
+const preparaCondivisione = () => {
+  ultimaFoto = inputFotoCondividere.files[0];
+  if (!ultimaFoto) {
+    return;
+  }
+  // Non tutti i browser sanno condividere un file: prima si chiede
+  if (navigator.canShare && navigator.canShare({ files: [ultimaFoto] })) {
+    bottoneCondividi.classList.remove('nascosto');
+    messaggioDisegno.textContent = 'Foto pronta: premi Condividi con Gemini e scegli Gemini dall\'elenco.';
+  } else {
+    messaggioDisegno.textContent = 'Questo browser non sa condividere le foto: usa Copia il testo e apri Gemini.';
+  }
+};
+
+const condividiFoto = async () => {
+  const testo = creaTestoGemini(selectTipo.value);
+  try {
+    // Copiamo anche il testo, nel caso Gemini riceva solo la foto
+    navigator.clipboard.writeText(testo).catch(() => {});
+    await navigator.share({ files: [ultimaFoto], text: testo });
+  } catch (errore) {
+    // AbortError vuol dire che la persona ha chiuso il menu: non è un errore
+    if (errore.name !== 'AbortError') {
+      messaggioDisegno.textContent = 'Condivisione non riuscita: usa Copia il testo e apri Gemini.';
+    }
+  }
+};
+
+// # Metodo automatico: il disegno lo chiede l'app, con la chiave della persona
+
+const aggiornaChiave = () => {
+  const haChiave = leggiChiave() !== '';
+  senzaChiave.classList.toggle('nascosto', haChiave);
+  conChiave.classList.toggle('nascosto', !haChiave);
+};
+
+const gestisciSalvaChiave = () => {
+  const chiave = inputChiave.value.trim();
+  if (chiave === '') {
+    messaggioDisegno.textContent = 'Incolla prima la chiave.';
+    return;
+  }
+  if (salvaChiave(chiave)) {
+    messaggioDisegno.textContent = 'Chiave salvata su questo telefono. Ora puoi scattare.';
+  } else {
+    messaggioDisegno.textContent = 'Non sono riuscito a salvare la chiave.';
+  }
+  inputChiave.value = '';
+  aggiornaChiave();
+};
+
+const gestisciTogliChiave = () => {
+  if (confirm('Togliere la chiave da questo telefono?')) {
+    togliChiave();
+    messaggioDisegno.textContent = 'Chiave tolta.';
+    aggiornaChiave();
+  }
+};
+
+/*
+  creaDisegnoAutomatico
+
+  STEPS
+  1 - Blocca i bottoni, così non si paga due volte per sbaglio
+  2 - Chiedi il disegno a Google
+  3 - Se arriva, trattalo come un disegno caricato a mano
+  4 - Se c'è un errore, spiega cosa fare
+  5 - Riattiva i bottoni in ogni caso
+*/
+const creaDisegnoAutomatico = async () => {
+  const comandi = [inputFotoScatta, inputFotoGalleria, bottoneRifai, selectTipo];
+  comandi.forEach((comando) => { comando.disabled = true; });
+  messaggioDisegno.textContent = 'Sto creando il disegno, può volerci fino a un minuto...';
+
+  try {
+    const disegno = await chiediDisegno(ultimaFoto, creaTestoGemini(selectTipo.value), leggiChiave());
+    mostraDisegno(disegno);
+  } catch (errore) {
+    messaggioDisegno.textContent = errore.message;
+  }
+
+  comandi.forEach((comando) => { comando.disabled = false; });
+  bottoneRifai.classList.remove('nascosto');
+};
+
+const leggiFotoAutomatica = (evento) => {
+  const file = evento.target.files[0];
+  evento.target.value = ''; // così si può scegliere di nuovo la stessa foto
+  if (file) {
+    ultimaFoto = file;
+    creaDisegnoAutomatico();
+  }
+};
+
+/*
+  STEPS
+  1 - Blocca il ricaricamento della pagina
+  2 - Leggi il form e controlla che ci siano nome e disegno
+  3 - Aggiungi il capo e salva
+  4 - Se il salvataggio fallisce togli il capo, altrimenti svuota il form
+*/
+const aggiungiCapo = (evento) => {
+  evento.preventDefault();
+
+  const capo = leggiFormCapo();
+  if (capo.nome === '') {
+    messaggioAggiungi.textContent = 'Scrivi un nome per il capo.';
+    return;
+  }
+  if (capo.disegno === '') {
+    messaggioAggiungi.textContent = 'Manca il disegno: crealo al punto 2.';
+    return;
+  }
+
+  // I tre puntini copiano tutte le proprietà di capo nel nuovo oggetto
+  dati.capi.push({ id: crypto.randomUUID(), ...capo });
+  if (!salvaEStampa()) {
+    dati.capi.pop();
+    stampaArmadio();
+    messaggioAggiungi.textContent = 'Non sono riuscito a salvare il capo.';
+    return;
+  }
+
+  formCapo.reset();
+  svuotaAnteprima();
+  ultimaFoto = null;
+  bottoneRifai.classList.add('nascosto');
+  bottoneCondividi.classList.add('nascosto');
+  messaggioDisegno.textContent = '';
+  proponiOutfit();
+  messaggioAggiungi.textContent = `"${capo.nome}" è nell'armadio.`;
+};
+
+// # Copia di sicurezza
+
+const esportaDati = () => {
+  const file = new Blob([JSON.stringify(dati, null, 2)], { type: 'application/json' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(file);
+  link.download = `guardaroba-${calcolaOggi()}.json`;
+  link.click();
+};
+
+const importaDati = async () => {
+  const file = inputImporta.files[0];
+  if (!file) {
+    return;
+  }
+
+  try {
+    const datiImportati = JSON.parse(await file.text());
+    if (!verificaDati(datiImportati)) {
+      messaggioArmadio.textContent = 'Questo file non è una copia valida del guardaroba.';
+    } else if (confirm('La copia sostituirà tutto l\'armadio attuale. Continuare?')) {
+      dati = datiImportati;
+      salvaEStampa();
+      proponiOutfit();
+    }
+  } catch (errore) {
+    messaggioArmadio.textContent = 'Questo file non è una copia valida del guardaroba.';
+  }
+  inputImporta.value = '';
+};
+
+// # Gli eventi: cosa succede a ogni clic
+bottoniMenu.forEach((bottone) => {
+  bottone.addEventListener('click', () => mostraSezione(bottone.dataset.sezione));
+});
+formOutfit.addEventListener('submit', (evento) => {
+  evento.preventDefault();
+  proponiOutfit();
+});
+bottonePrecedente.addEventListener('click', () => spostaOutfit(-1));
+bottoneSuccessivo.addEventListener('click', () => spostaOutfit(1));
+listaOutfit.addEventListener('scroll', aggiornaFrecce);
+bottoneMeteo.addEventListener('click', usaMeteo);
+bottoneEsporta.addEventListener('click', esportaDati);
+inputImporta.addEventListener('change', importaDati);
+bottoniMetodo.forEach((bottone) => {
+  bottone.addEventListener('click', () => mostraMetodo(bottone.dataset.metodo));
+});
+inputDisegno.addEventListener('change', () => {
+  if (inputDisegno.files[0]) {
+    mostraDisegno(inputDisegno.files[0]);
+  }
+});
+bottoneCopia.addEventListener('click', apriGemini);
+inputFotoCondividere.addEventListener('change', preparaCondivisione);
+bottoneCondividi.addEventListener('click', condividiFoto);
+bottoneSalvaChiave.addEventListener('click', gestisciSalvaChiave);
+bottoneTogliChiave.addEventListener('click', gestisciTogliChiave);
+inputFotoScatta.addEventListener('change', leggiFotoAutomatica);
+inputFotoGalleria.addEventListener('change', leggiFotoAutomatica);
+bottoneRifai.addEventListener('click', creaDisegnoAutomatico);
+formCapo.addEventListener('submit', aggiungiCapo);
+
+// # Avvio
+occasioni.forEach((occasione) => aggiungiOpzione(selectOccasione, occasione.id, occasione.etichetta));
+tipiCapo.forEach((tipo) => aggiungiOpzione(selectTipo, tipo.id, tipo.etichetta));
+stampaArmadio();
+proponiOutfit();
+aggiornaChiave();
+riceviDisegnoCondiviso();

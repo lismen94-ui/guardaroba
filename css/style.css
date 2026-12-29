@@ -200,6 +200,7 @@ h3 { font-size: 18px; line-height: 1.25; }
 .metodo, #senza-chiave, #con-chiave { display: grid; gap: 14px; }
 .metodo ol { display: grid; gap: 8px; padding-left: 24px; }
 .avviso { padding: 14px 16px; border-radius: 16px; background-color: var(--palco); }
+#promemoria { display: grid; gap: 12px; margin: 6px 0 14px; }
 .metodo a { color: var(--principale); }
 .metodo details { border-top: 1px solid var(--linea); padding-top: 6px; }
 .metodo details[open] { display: grid; gap: 12px; }

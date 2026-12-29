@@ -4,19 +4,48 @@
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (evento) => evento.waitUntil(self.clients.claim()));
 
+// Una paginetta che riporta subito all'app. È più sicura di un reindirizzamento,
+// che alcuni browser non accettano dopo una condivisione.
+const tornaAllApp = (parametri) => {
+  const indirizzo = self.registration.scope + parametri;
+  const pagina = `<!DOCTYPE html><html lang="it"><meta charset="UTF-8"><meta name="viewport" content="width=device-width"><title>Guardaroba</title>
+<script>location.replace(${JSON.stringify(indirizzo)});</script>
+<p><a href="${indirizzo}">Torna a Guardaroba</a></p></html>`;
+  return new Response(pagina, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+};
+
+/*
+  STEPS
+  1 - Leggi quello che è stato condiviso e cerca un'immagine, comunque si chiami
+  2 - Mettila da parte: la prenderà main.js
+  3 - Torna all'app, anche se qualcosa è andato storto, dicendo cosa
+*/
 const mettiDaParte = async (richiesta) => {
-  const modulo = await richiesta.formData();
-  const disegno = modulo.get('disegno');
-  if (disegno) {
+  try {
+    const modulo = await richiesta.formData();
+    const disegno = [...modulo.values()].find((valore) => typeof valore !== 'string' && valore.size > 0);
+    if (!disegno) {
+      return tornaAllApp('?condiviso=vuoto');
+    }
+    const contenuto = await disegno.arrayBuffer();
     const deposito = await caches.open('condivisi');
-    await deposito.put('./disegno-condiviso', new Response(disegno, { headers: { 'Content-Type': disegno.type } }));
+    await deposito.put(
+      self.registration.scope + 'disegno-condiviso',
+      new Response(contenuto, { headers: { 'Content-Type': disegno.type || 'image/png' } })
+    );
+    return tornaAllApp('?condiviso=ok');
+  } catch (errore) {
+    return tornaAllApp('?condiviso=errore&motivo=' + encodeURIComponent(errore.name || 'sconosciuto'));
   }
-  return Response.redirect('./?condiviso', 303);
 };
 
 self.addEventListener('fetch', (evento) => {
   const indirizzo = new URL(evento.request.url);
-  if (evento.request.method === 'POST' && indirizzo.pathname.endsWith('/condividi')) {
-    evento.respondWith(mettiDaParte(evento.request));
+  if (indirizzo.pathname.endsWith('/condividi')) {
+    if (evento.request.method === 'POST') {
+      evento.respondWith(mettiDaParte(evento.request));
+    } else {
+      evento.respondWith(tornaAllApp('?condiviso=vuoto')); // per esempio dopo un aggiornamento della pagina
+    }
   }
 });

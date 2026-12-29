@@ -425,26 +425,42 @@ const usaMeteo = () => {
 
 /*
   STEPS
-  1 - Attiva sw.js, il file che riceve ciò che viene condiviso
-  2 - Se l'indirizzo finisce con ?condiviso, prendi il disegno che sw.js ha messo da parte
-  3 - Mostralo nella sezione Aggiungi
+  1 - Se nell'indirizzo c'è ?condiviso, prendi il disegno che sw.js ha messo da parte
+  2 - Mostralo nella sezione Aggiungi, oppure spiega cosa è andato storto
+  3 - Attiva sw.js, il file che riceve ciò che viene condiviso, e controlla se è cambiato
 */
 const riceviDisegnoCondiviso = async () => {
   if (!('serviceWorker' in navigator) || !window.isSecureContext || location.protocol === 'file:') {
     return;
   }
-  try {
-    await navigator.serviceWorker.register('./sw.js');
-    if (location.search === '?condiviso') {
-      history.replaceState(null, '', './');
-      mostraSezione('aggiungi');
+  // Prima si legge il disegno: anche se il resto fallisce, questo non si perde
+  const parametri = new URLSearchParams(location.search);
+  const esito = parametri.get('condiviso');
+  if (esito) {
+    history.replaceState(null, '', './');
+    mostraSezione('aggiungi');
+    const consiglio = 'Salva il disegno sul telefono e usa Carica il disegno.';
+    try {
       const deposito = await caches.open('condivisi');
-      const risposta = await deposito.match('./disegno-condiviso');
-      if (risposta) {
+      const indirizzo = new URL('./disegno-condiviso', location.href).href;
+      const risposta = await deposito.match(indirizzo);
+      if (esito === 'ok' && risposta) {
+        riconosciuto = null;
         mostraDisegno(await risposta.blob());
-        await deposito.delete('./disegno-condiviso');
+        await deposito.delete(indirizzo);
+      } else if (esito === 'errore') {
+        messaggioDisegno.textContent = `Non sono riuscito a leggere il disegno condiviso (${parametri.get('motivo')}). ${consiglio}`;
+      } else {
+        messaggioDisegno.textContent = 'Dalla condivisione non è arrivata nessuna immagine. ' + consiglio;
       }
+    } catch (errore) {
+      messaggioDisegno.textContent = `Il disegno condiviso non si apre (${errore.name}). ${consiglio}`;
     }
+  }
+
+  try {
+    const registrazione = await navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' });
+    await registrazione.update();
   } catch (errore) {
     console.warn('Condivisione non disponibile.', errore);
   }

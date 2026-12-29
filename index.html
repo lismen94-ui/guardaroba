@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400;500;700&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="./css/style.css?v=5">
+  <link rel="stylesheet" href="./css/style.css?v=6">
 </head>
 
 <body>
@@ -30,6 +30,15 @@
   </header>
 
   <main>
+
+    <!-- PROMEMORIA: compare ogni 10 capi nuovi -->
+    <div id="promemoria" class="avviso nascosto">
+      <p id="testo-promemoria"></p>
+      <div class="bottoni">
+        <button type="button" id="bottone-copia-ora" class="principale">Salva una copia</button>
+        <button type="button" id="bottone-piu-tardi">Più tardi</button>
+      </div>
+    </div>
 
     <!-- SEZIONE 1: L'OUTFIT DEL GIORNO -->
     <section id="oggi">
@@ -91,10 +100,11 @@
               <li>Premi <strong>Copia il testo e apri Gemini</strong>.</li>
               <li>In Gemini premi <strong>+</strong> e scatta la foto del capo, intero e con buona luce.</li>
               <li>Tieni premuto dove si scrive, scegli <strong>Incolla</strong> e invia.</li>
-              <li>Quando il disegno è pronto, aprilo, premi <strong>Condividi</strong> e scegli <strong>Guardaroba</strong>: arriva qui da solo.</li>
+              <li id="passaggio-finale">Quando il disegno è pronto, aprilo, premi <strong>Condividi</strong> e scegli <strong>Guardaroba</strong>: arriva qui da solo.</li>
             </ol>
-            <p class="aiuto">Guardaroba non è nell'elenco, o usi un iPhone? Salva il disegno sul telefono, torna qui e premi <strong>Carica il disegno</strong>.</p>
+            <p id="aiuto-finale" class="aiuto">Guardaroba non è nell'elenco? Salva il disegno sul telefono, torna qui e premi <strong>Carica il disegno</strong>.</p>
             <button type="button" id="bottone-copia" class="principale">Copia il testo e apri Gemini</button>
+            <a id="link-gemini" class="nascosto" href="https://gemini.google.com/app" target="_blank" rel="noopener">Gemini non si è aperto? Premi qui</a>
             <label class="bottone-file">Carica il disegno
               <input type="file" id="disegno" accept="image/*">
             </label>
@@ -192,14 +202,14 @@
 
   <!-- L'ordine conta: ogni file usa le funzioni di quelli sopra.
        Dopo ogni modifica aumenta il numero dopo ?v=, qui e nel link al CSS: così i telefoni prendono i file nuovi -->
-  <script src="./js/dati.js?v=5"></script>
-  <script src="./js/colori.js?v=5"></script>
-  <script src="./js/nomi.js?v=5"></script>
-  <script src="./js/disegni.js?v=5"></script>
-  <script src="./js/gemini.js?v=5"></script>
-  <script src="./js/archivio.js?v=5"></script>
-  <script src="./js/stylist.js?v=5"></script>
-  <script src="./js/main.js?v=5"></script>
+  <script src="./js/dati.js?v=6"></script>
+  <script src="./js/colori.js?v=6"></script>
+  <script src="./js/nomi.js?v=6"></script>
+  <script src="./js/disegni.js?v=6"></script>
+  <script src="./js/gemini.js?v=6"></script>
+  <script src="./js/archivio.js?v=6"></script>
+  <script src="./js/stylist.js?v=6"></script>
+  <script src="./js/main.js?v=6"></script>
 </body>
 
 </html>

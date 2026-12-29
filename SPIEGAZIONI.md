@@ -16,7 +16,11 @@ Un oggetto raccoglie più informazioni sulla stessa cosa, ognuna con il suo nome
 
 ## 2. archivio.js: salvare i dati
 
-`localStorage` conserva solo testo. `JSON.stringify` trasforma un oggetto in testo, `JSON.parse` fa il contrario.
+`localStorage` tiene circa 5 MB: pochi per tanti disegni. Usiamo `IndexedDB`, un database dentro il browser, con due cassetti: `disegni` e `altro`.
+
+Leggere e scrivere richiede un attimo, quindi le funzioni sono `async` e chi le usa scrive `await`. Una **transazione** salva tutto insieme oppure niente: l'armadio non può restare a metà.
+
+`leggiDati` trasferisce da sola i capi della prima versione e cancella i vecchi solo dopo aver controllato che i nuovi ci siano tutti.
 
 ## 3. colori.js: capire i colori
 

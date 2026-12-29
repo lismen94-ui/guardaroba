@@ -19,6 +19,12 @@ Le istruzioni passo passo sono dentro l'app, in **Aggiungi**.
 - `sw.js` e `manifest.webmanifest` servono a installare l'app e a ricevere un disegno dal menu Condividi. Funzionano solo online e con l'app installata da Chrome su Android. Con il browser di Samsung la condivisione dà errore.
 - Gli altri file sono spiegati in `SPIEGAZIONI.md`.
 
+## Android e iPhone
+
+- **Android:** si installa da Chrome e riceve i disegni da Condividi.
+- **iPhone:** si installa da Safari con Aggiungi alla schermata Home. Il disegno si salva nelle foto e si carica a mano, perché Apple non permette la condivisione verso queste app.
+- Ogni 10 capi nuovi l'app ricorda di salvare una copia.
+
 ## Dove finiscono i dati
 
 - Armadio e chiave restano nel browser del telefono. Chi pubblica l'app non li vede.

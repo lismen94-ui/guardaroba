@@ -25,7 +25,9 @@ const mettiDaParte = async (richiesta) => {
     const modulo = await richiesta.formData();
     const disegno = [...modulo.values()].find((valore) => typeof valore !== 'string' && valore.size > 0);
     if (!disegno) {
-      return tornaAllApp('?condiviso=vuoto');
+      // Diciamo cosa è arrivato: serve a capire il problema
+      const arrivati = [...modulo.entries()].map(([nome, valore]) => nome + ':' + (typeof valore === 'string' ? 'testo' : 'file ' + valore.size)).join(', ');
+      return tornaAllApp('?condiviso=vuoto&motivo=' + encodeURIComponent(arrivati || 'modulo vuoto'));
     }
     const contenuto = await disegno.arrayBuffer();
     const deposito = await caches.open('condivisi');
@@ -45,7 +47,7 @@ self.addEventListener('fetch', (evento) => {
     if (evento.request.method === 'POST') {
       evento.respondWith(mettiDaParte(evento.request));
     } else {
-      evento.respondWith(tornaAllApp('?condiviso=vuoto')); // per esempio dopo un aggiornamento della pagina
+      evento.respondWith(tornaAllApp('?condiviso=vuoto&motivo=GET')); // per esempio dopo un aggiornamento della pagina
     }
   }
 });

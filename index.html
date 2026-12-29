@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400;500;700&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="./css/style.css?v=3">
+  <link rel="stylesheet" href="./css/style.css?v=4">
 </head>
 
 <body>
@@ -85,11 +85,6 @@
 
           <!-- METODO GRATIS -->
           <div id="metodo-gratis" class="metodo">
-            <div id="posto-tipo-gratis">
-              <label id="scelta-tipo">Che capo è?
-                <select id="tipo-capo"></select>
-              </label>
-            </div>
             <p>Usi il tuo account Gemini, anche quello gratuito. L'app prepara il testo giusto, il disegno lo chiedi tu.</p>
             <ol>
               <li>Premi <strong>Copia il testo e apri Gemini</strong>.</li>
@@ -138,7 +133,7 @@
               <ol>
                 <li>Scatta la foto del capo, intero e con buona luce.</li>
                 <li>Aspetta: può volerci fino a un minuto.</li>
-                <li>Controlla disegno, tipo e nome. Se il tipo è sbagliato, correggilo e premi <strong>Rifai il disegno</strong>: ogni tentativo si paga.</li>
+                <li>Controlla disegno, tipo e nome. Se il disegno non ti piace premi <strong>Rifai il disegno</strong>, ma ogni tentativo si paga.</li>
               </ol>
               <div class="bottoni">
                 <label class="bottone-file principale">Scatta la foto
@@ -153,15 +148,19 @@
             </div>
           </div>
 
+          <div id="risultato">
           <p id="messaggio-disegno" class="messaggio" role="status"></p>
           <div class="anteprima">
             <img id="anteprima-disegno" class="nascosto" alt="Anteprima del capo ritagliato">
             <p id="anteprima-vuota">Qui vedrai il capo, senza sfondo</p>
           </div>
+          </div>
 
           <h2>2. Controlla e salva</h2>
-          <p>Nome, colore e fantasia li scrive l'app: cambiali se non vanno bene.</p>
-          <div id="posto-tipo-automatico"></div>
+          <p>Scegli che capo è: nome, colore e fantasia li scrive l'app. Cambiali se non vanno bene.</p>
+          <label>Che capo è?
+            <select id="tipo-capo" required></select>
+          </label>
           <label>Nome
             <input type="text" id="nome-capo" maxlength="40" placeholder="Es. Camicia azzurra" required>
           </label>
@@ -193,14 +192,14 @@
 
   <!-- L'ordine conta: ogni file usa le funzioni di quelli sopra.
        Dopo ogni modifica aumenta il numero dopo ?v=, qui e nel link al CSS: così i telefoni prendono i file nuovi -->
-  <script src="./js/dati.js?v=3"></script>
-  <script src="./js/colori.js?v=3"></script>
-  <script src="./js/nomi.js?v=3"></script>
-  <script src="./js/disegni.js?v=3"></script>
-  <script src="./js/gemini.js?v=3"></script>
-  <script src="./js/archivio.js?v=3"></script>
-  <script src="./js/stylist.js?v=3"></script>
-  <script src="./js/main.js?v=3"></script>
+  <script src="./js/dati.js?v=4"></script>
+  <script src="./js/colori.js?v=4"></script>
+  <script src="./js/nomi.js?v=4"></script>
+  <script src="./js/disegni.js?v=4"></script>
+  <script src="./js/gemini.js?v=4"></script>
+  <script src="./js/archivio.js?v=4"></script>
+  <script src="./js/stylist.js?v=4"></script>
+  <script src="./js/main.js?v=4"></script>
 </body>
 
 </html>

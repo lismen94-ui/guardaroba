@@ -8,7 +8,7 @@ La stessa app di `app-guardaroba`, da dare a chi vuoi: parte con l'armadio vuoto
 |---|---|---|
 | Costo | gratis, nei limiti del proprio account | si paga Google per ogni disegno |
 | Cosa serve | un account Gemini | una chiave di Google AI Studio con pagamento attivo |
-| Cosa si fa | si sceglie il tipo, si copia il testo, si apre Gemini, si riporta qui il disegno | si scatta e basta: riconosce anche il tipo |
+| Cosa si fa | si copia il testo, si apre Gemini, si riporta qui il disegno e si sceglie il tipo | si scatta e basta: riconosce anche il tipo |
 
 Le istruzioni passo passo sono dentro l'app, in **Aggiungi**.
 

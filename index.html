@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400;500;700&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="./css/style.css?v=4">
+  <link rel="stylesheet" href="./css/style.css?v=5">
 </head>
 
 <body>
@@ -85,26 +85,26 @@
 
           <!-- METODO GRATIS -->
           <div id="metodo-gratis" class="metodo">
+            <p id="avviso-installazione" class="avviso nascosto"></p>
             <p>Usi il tuo account Gemini, anche quello gratuito. L'app prepara il testo giusto, il disegno lo chiedi tu.</p>
             <ol>
               <li>Premi <strong>Copia il testo e apri Gemini</strong>.</li>
               <li>In Gemini premi <strong>+</strong> e scatta la foto del capo, intero e con buona luce.</li>
               <li>Tieni premuto dove si scrive, scegli <strong>Incolla</strong> e invia.</li>
-              <li>Quando il disegno è pronto, salvalo sul telefono.</li>
-              <li>Torna qui e premi <strong>Carica il disegno</strong>.</li>
+              <li>Quando il disegno è pronto, aprilo, premi <strong>Condividi</strong> e scegli <strong>Guardaroba</strong>: arriva qui da solo.</li>
             </ol>
+            <p class="aiuto">Guardaroba non è nell'elenco, o usi un iPhone? Salva il disegno sul telefono, torna qui e premi <strong>Carica il disegno</strong>.</p>
             <button type="button" id="bottone-copia" class="principale">Copia il testo e apri Gemini</button>
             <label class="bottone-file">Carica il disegno
               <input type="file" id="disegno" accept="image/*">
             </label>
             <details>
-              <summary>Più veloce: scatta qui e condividi</summary>
+              <summary>Oppure scatta la foto da qui</summary>
               <p>Scatti dall'app e mandi foto e testo a Gemini con il menu Condividi del telefono. Se in Gemini il testo non compare, incollalo: è già copiato.</p>
               <label class="bottone-file">Scatta la foto
                 <input type="file" id="foto-da-condividere" accept="image/*" capture="environment">
               </label>
               <button type="button" id="bottone-condividi" class="nascosto">Condividi con Gemini</button>
-              <p class="aiuto">Su Android, se hai installato Guardaroba, puoi fare anche il contrario: dal disegno in Gemini premi Condividi e scegli Guardaroba.</p>
             </details>
           </div>
 
@@ -192,14 +192,14 @@
 
   <!-- L'ordine conta: ogni file usa le funzioni di quelli sopra.
        Dopo ogni modifica aumenta il numero dopo ?v=, qui e nel link al CSS: così i telefoni prendono i file nuovi -->
-  <script src="./js/dati.js?v=4"></script>
-  <script src="./js/colori.js?v=4"></script>
-  <script src="./js/nomi.js?v=4"></script>
-  <script src="./js/disegni.js?v=4"></script>
-  <script src="./js/gemini.js?v=4"></script>
-  <script src="./js/archivio.js?v=4"></script>
-  <script src="./js/stylist.js?v=4"></script>
-  <script src="./js/main.js?v=4"></script>
+  <script src="./js/dati.js?v=5"></script>
+  <script src="./js/colori.js?v=5"></script>
+  <script src="./js/nomi.js?v=5"></script>
+  <script src="./js/disegni.js?v=5"></script>
+  <script src="./js/gemini.js?v=5"></script>
+  <script src="./js/archivio.js?v=5"></script>
+  <script src="./js/stylist.js?v=5"></script>
+  <script src="./js/main.js?v=5"></script>
 </body>
 
 </html>

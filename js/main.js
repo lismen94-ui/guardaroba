@@ -51,7 +51,7 @@ const bottoneTogliChiave = document.getElementById('bottone-togli-chiave');
 const inputFotoScatta = document.getElementById('foto-scatta');
 const inputFotoGalleria = document.getElementById('foto-galleria');
 const bottoneRifai = document.getElementById('bottone-rifai');
-const sceltaTipo = document.getElementById('scelta-tipo');
+const riquadroRisultato = document.getElementById('risultato');
 const messaggioDisegno = document.getElementById('messaggio-disegno');
 const messaggioAggiungi = document.getElementById('messaggio-aggiungi');
 
@@ -451,11 +451,12 @@ const riceviDisegnoCondiviso = async () => {
       } else if (esito === 'errore') {
         messaggioDisegno.textContent = `Non sono riuscito a leggere il disegno condiviso (${parametri.get('motivo')}). ${consiglio}`;
       } else {
-        messaggioDisegno.textContent = 'Dalla condivisione non è arrivata nessuna immagine. ' + consiglio;
+        messaggioDisegno.textContent = `Dalla condivisione non è arrivata nessuna immagine (${parametri.get('motivo') || 'nessun dato'}). ${consiglio}`;
       }
     } catch (errore) {
       messaggioDisegno.textContent = `Il disegno condiviso non si apre (${errore.name}). ${consiglio}`;
     }
+    riquadroRisultato.scrollIntoView();
   }
 
   try {
@@ -484,6 +485,10 @@ const aggiornaNome = () => {
   if (nomeScritto || disegnoPronto === '') {
     return;
   }
+  if (selectTipo.value === '') {
+    inputNome.value = ''; // senza il tipo non si può scrivere il nome
+    return;
+  }
   const capo = leggiFormCapo();
   const stessoCapo = riconosciuto && riconosciuto.tipo === capo.tipo && riconosciuto.nome !== '';
   inputNome.value = stessoCapo ? riconosciuto.nome : creaNome(capo);
@@ -498,8 +503,6 @@ const svuotaAnteprima = () => {
 // Mostra le istruzioni e i bottoni del metodo scelto
 const mostraMetodo = (metodo) => {
   messaggioDisegno.textContent = '';
-  // Il menu del tipo è uno solo: nel metodo gratis serve prima, in quello automatico dopo
-  document.getElementById('posto-tipo-' + metodo).append(sceltaTipo);
   bottoniMetodo.forEach((bottone) => {
     const scelto = bottone.dataset.metodo === metodo;
     bottone.classList.toggle('attivo', scelto);
@@ -544,7 +547,11 @@ const mostraDisegno = (file) => {
       selectFantasia.value = riconosciuto.fantasia; // Google la capisce meglio di noi
     }
     aggiornaNome();
-    messaggioDisegno.textContent = 'Ecco il capo ritagliato. Controlla che il tipo di capo e i dati qui sotto siano giusti.';
+    messaggioDisegno.textContent = 'Ecco il capo ritagliato.';
+    if (selectTipo.value === '') {
+      messaggioDisegno.textContent = 'Ecco il capo ritagliato. Ora scegli qui sotto che capo è.';
+    }
+    riquadroRisultato.scrollIntoView({ behavior: 'smooth' }); // il disegno è sotto le istruzioni: portiamolo in vista
   };
   immagine.onerror = () => {
     messaggioDisegno.textContent = 'Non riesco ad aprire questo file: prova con un JPG o un PNG.';
@@ -552,32 +559,10 @@ const mostraDisegno = (file) => {
   immagine.src = URL.createObjectURL(file);
 };
 
-// Il tipo scelto si ricorda: tornando da Gemini la pagina potrebbe ricaricarsi
-const chiaveUltimoTipo = 'guardaroba-ultimo-tipo';
-
-const ricordaTipo = () => {
-  try {
-    localStorage.setItem(chiaveUltimoTipo, selectTipo.value);
-  } catch (errore) {
-    console.warn('Tipo non ricordato.', errore);
-  }
-};
-
-const ripristinaTipo = () => {
-  try {
-    const idTipo = localStorage.getItem(chiaveUltimoTipo);
-    if (trovaTipo(idTipo)) {
-      selectTipo.value = idTipo;
-    }
-  } catch (errore) {
-    console.warn('Tipo non ripristinato.', errore);
-  }
-};
-
 // # Metodo gratis: il disegno lo fa la persona con il suo Gemini
 
 const copiaTesto = async () => {
-  const testo = creaTestoGemini(selectTipo.value);
+  const testo = testoGemini;
   try {
     await navigator.clipboard.writeText(testo);
     return true;
@@ -610,7 +595,7 @@ const preparaCondivisione = () => {
 };
 
 const condividiFoto = async () => {
-  const testo = creaTestoGemini(selectTipo.value);
+  const testo = testoGemini;
   try {
     // Copiamo anche il testo, nel caso Gemini riceva solo la foto
     navigator.clipboard.writeText(testo).catch(() => {});
@@ -660,7 +645,7 @@ const gestisciTogliChiave = () => {
   STEPS
   1 - Blocca i bottoni, così non si paga due volte per sbaglio
   2 - Se la foto è nuova, chiedi a Google che capo è e compila il form
-  3 - Chiedi il disegno, con il testo adatto a quel tipo di capo
+  3 - Chiedi il disegno
   4 - Se c'è un errore, spiega cosa fare
   5 - Riattiva i bottoni in ogni caso
 */
@@ -678,9 +663,8 @@ const creaDisegnoAutomatico = async () => {
       selectVestibilita.value = riconosciuto.vestibilita;
     }
 
-    const etichetta = trovaTipo(selectTipo.value).etichetta;
-    messaggioDisegno.textContent = `Capo: ${etichetta}. Sto creando il disegno, può volerci fino a un minuto...`;
-    mostraDisegno(await chiediDisegno(fotoTesto, creaTestoGemini(selectTipo.value), chiave));
+    messaggioDisegno.textContent = `Capo: ${trovaTipo(riconosciuto.tipo).etichetta}. Sto creando il disegno, può volerci fino a un minuto...`;
+    mostraDisegno(await chiediDisegno(fotoTesto, testoGemini, chiave));
   } catch (errore) {
     messaggioDisegno.textContent = errore.message;
   }
@@ -703,7 +687,7 @@ const leggiFotoAutomatica = (evento) => {
 /*
   STEPS
   1 - Blocca il ricaricamento della pagina
-  2 - Leggi il form e controlla che ci siano nome e disegno
+  2 - Leggi il form e controlla che ci siano tipo, nome e disegno
   3 - Aggiungi il capo e salva
   4 - Se il salvataggio fallisce togli il capo, altrimenti svuota il form
 */
@@ -711,6 +695,11 @@ const aggiungiCapo = (evento) => {
   evento.preventDefault();
 
   const capo = leggiFormCapo();
+  if (capo.tipo === '') {
+    messaggioAggiungi.textContent = 'Scegli prima che capo è.';
+    selectTipo.focus();
+    return;
+  }
   if (capo.nome === '') {
     messaggioAggiungi.textContent = 'Scrivi un nome per il capo.';
     return;
@@ -798,7 +787,6 @@ inputDisegno.addEventListener('change', () => {
 // Se si cancella il nome, l'app torna a scriverlo da sola
 inputNome.addEventListener('input', () => { nomeScritto = inputNome.value.trim() !== ''; });
 [selectTipo, inputColore, selectFantasia].forEach((campo) => campo.addEventListener('change', aggiornaNome));
-selectTipo.addEventListener('change', ricordaTipo);
 bottoneCopia.addEventListener('click', apriGemini);
 inputFotoCondividere.addEventListener('change', preparaCondivisione);
 bottoneCondividi.addEventListener('click', condividiFoto);
@@ -811,9 +799,22 @@ formCapo.addEventListener('submit', aggiungiCapo);
 
 // # Avvio
 occasioni.forEach((occasione) => aggiungiOpzione(selectOccasione, occasione.id, occasione.etichetta));
-tipiCapo.forEach((tipo) => aggiungiOpzione(selectTipo, tipo.id, tipo.etichetta));
+// Il menu parte vuoto, così nessun capo diventa una T-shirt per distrazione
+aggiungiOpzione(selectTipo, '', 'Scegli...');
+[
+  { categoria: 'sopra', etichetta: 'Maglie, camicie e felpe' },
+  { categoria: 'pantalone', etichetta: 'Pantaloni e gonne' },
+  { categoria: 'giacca', etichetta: 'Giacche e cappotti' },
+  { categoria: 'scarpe', etichetta: 'Scarpe' }
+].forEach((gruppo) => {
+  const gruppoMenu = document.createElement('optgroup');
+  gruppoMenu.label = gruppo.etichetta;
+  tipiCapo
+    .filter((tipo) => tipo.categoria === gruppo.categoria)
+    .forEach((tipo) => aggiungiOpzione(gruppoMenu, tipo.id, tipo.etichetta));
+  selectTipo.append(gruppoMenu);
+});
 stampaArmadio();
 proponiOutfit();
-ripristinaTipo();
 aggiornaChiave();
 riceviDisegnoCondiviso();

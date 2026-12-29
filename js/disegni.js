@@ -2,25 +2,14 @@
 
 // # Le funzioni
 
-/*
-  creaTestoGemini: il testo da incollare in Gemini, adattato al tipo di capo.
-  Usare sempre lo stesso testo fa sembrare i disegni fatti dalla stessa mano.
-*/
-const creaTestoGemini = (idTipo) => {
-  const tipo = trovaTipo(idTipo);
-
-  let sistemazione = 'Raddrizza il capo e rendilo simmetrico, anche se nella foto è storto, appeso o piegato: spalle alla stessa altezza, maniche distese ai lati, orlo dritto. Togli le grinze causate da gruccia o piegatura, ma lascia le pieghe naturali del tessuto e quelle cucite.';
-  let posa = 'Solo il capo, visto di fronte, intero e centrato, senza persona né gruccia.';
-  if (tipo.categoria === 'scarpe') {
-    posa = 'Il paio di scarpe intero e centrato, visto di tre quarti, senza persona e senza ombra a terra.';
-    sistemazione = 'Raddrizza le scarpe e togli le pieghe da usura troppo evidenti.';
-  } else if (tipo.categoria === 'pantalone') {
-    posa = 'Solo il capo, visto di fronte, intero dalla vita all\'orlo, dritto e centrato, senza persona né gruccia.';
-    sistemazione = 'Raddrizza il capo e rendilo simmetrico, anche se nella foto è storto, appeso o piegato: vita orizzontale, lati uguali, orlo dritto. Togli le grinze causate da gruccia o piegatura, ma lascia le pieghe naturali del tessuto e quelle cucite.';
-  }
-
-  return `Trasforma questo capo (${tipo.etichetta}) in un'illustrazione di moda ad acquerello con contorno sottile a matita. ${posa} ${sistemazione} Non cambiare taglio, lunghezza e proporzioni. Mantieni identici colori, cuciture, bottoni, tasche e fantasia. Ombre leggere e trama del tessuto visibile. Sfondo bianco uniforme, nessuna scritta.`;
-};
+// Il testo da incollare in Gemini: è uno solo per tutti i capi.
+// Usare sempre lo stesso testo fa sembrare i disegni fatti dalla stessa mano.
+const testoGemini = 'Trasforma il capo di questa foto in un\'illustrazione di moda ad acquerello con contorno sottile a matita ben visibile. '
+  + 'Solo il capo, intero e centrato, senza persona né gruccia: i vestiti visti di fronte, le scarpe in paio e viste di tre quarti. '
+  + 'Raddrizzalo e rendilo simmetrico, anche se nella foto è storto, appeso o piegato: spalle o vita orizzontali, maniche distese ai lati, orlo dritto. '
+  + 'Togli le grinze causate da gruccia o piegatura, ma lascia le pieghe naturali del tessuto e quelle cucite. '
+  + 'Non cambiare taglio, lunghezza e proporzioni. Mantieni identici colori, cuciture, bottoni, tasche e fantasia. '
+  + 'Trama del tessuto visibile. Sfondo bianco puro e uniforme, nessuna ombra attorno al capo, nessuna scritta aggiunta.';
 
 // Un'ombra è un grigio chiaro: rosso, verde e blu alti e quasi uguali.
 // soglia dice quanto deve essere chiara. Con soglia 256 niente è un'ombra.

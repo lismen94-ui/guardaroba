@@ -52,12 +52,19 @@ const inputFotoScatta = document.getElementById('foto-scatta');
 const inputFotoGalleria = document.getElementById('foto-galleria');
 const bottoneRifai = document.getElementById('bottone-rifai');
 const riquadroRisultato = document.getElementById('risultato');
+const bottoneSalvaCapo = formCapo.querySelector('button[type="submit"]');
+const linkGemini = document.getElementById('link-gemini');
+const promemoria = document.getElementById('promemoria');
+const testoPromemoria = document.getElementById('testo-promemoria');
+const bottoneCopiaOra = document.getElementById('bottone-copia-ora');
+const bottonePiuTardi = document.getElementById('bottone-piu-tardi');
 const avvisoInstallazione = document.getElementById('avviso-installazione');
 const messaggioDisegno = document.getElementById('messaggio-disegno');
 const messaggioAggiungi = document.getElementById('messaggio-aggiungi');
 
 // # Preparazione: i dati
-let dati = leggiDati();
+let dati = creaDatiVuoti(); // quelli veri arrivano in avviaApp, perché leggerli richiede un attimo
+let archivioPronto = false; // finché è false non si salva niente
 let ultimaFoto = null; // l'ultima foto scattata, per poter rifare il disegno
 let riconosciuto = null; // quello che Google ha capito dell'ultima foto
 let nomeScritto = false; // true se il nome l'ha scritto la persona: allora non si tocca
@@ -150,19 +157,19 @@ const stampaArmadio = () => {
 };
 
 // Restituisce true se il salvataggio è riuscito
-const salvaEStampa = () => {
-  const salvato = salvaDati(dati);
+const salvaEStampa = async () => {
+  const salvato = archivioPronto && await salvaDati(dati);
   stampaArmadio();
   if (!salvato) {
-    messaggioArmadio.textContent = 'Memoria del browser piena o non disponibile: le modifiche non sono state salvate.';
+    messaggioArmadio.textContent = 'Memoria del telefono piena o non disponibile: le modifiche non sono state salvate.';
   }
   return salvato;
 };
 
-const eliminaCapo = (capoDaEliminare) => {
+const eliminaCapo = async (capoDaEliminare) => {
   if (confirm(`Eliminare "${capoDaEliminare.nome}"?`)) {
     dati.capi = dati.capi.filter((capo) => capo.id !== capoDaEliminare.id);
-    salvaEStampa();
+    await salvaEStampa();
     proponiOutfit();
   }
 };
@@ -273,16 +280,16 @@ const creaSchedaOutfit = (risultato) => {
     }
   };
 
-  const gestisciVoto = (voto) => {
+  const gestisciVoto = async (voto) => {
     bottoneMiPiace.disabled = true;
     bottoneNonMiPiace.disabled = true;
-    stampaConferma(votaOutfit(outfit, voto), 'Voto salvato: ne terrò conto dalla prossima proposta.');
+    stampaConferma(await votaOutfit(outfit, voto), 'Voto salvato: ne terrò conto dalla prossima proposta.');
   };
 
   const bottoneMiPiace = creaBottone('Mi piace', () => gestisciVoto(1));
   const bottoneNonMiPiace = creaBottone('Non mi piace', () => gestisciVoto(-1));
-  const bottoneIndossa = creaBottone('Lo metto oggi', () => {
-    stampaConferma(indossaOutfit(outfit), 'Segnato: nei prossimi giorni ti proporrò altro.');
+  const bottoneIndossa = creaBottone('Lo metto oggi', async () => {
+    stampaConferma(await indossaOutfit(outfit), 'Segnato: nei prossimi giorni ti proporrò altro.');
   });
 
   const bottoni = document.createElement('div');
@@ -578,33 +585,44 @@ const apriGemini = async () => {
   if (await copiaTesto()) {
     messaggioDisegno.textContent = 'Testo copiato. In Gemini aggiungi la foto, incolla il testo e invia. Poi condividi il disegno con Guardaroba.';
   }
+  // Safari a volte blocca l'apertura automatica: il link resta come alternativa
+  linkGemini.classList.remove('nascosto');
   window.open('https://gemini.google.com/app', '_blank', 'noopener');
 };
 
+// Gli iPad recenti si presentano come Mac, ma un Mac non ha lo schermo da toccare
+const verificaIphone = () => {
+  const browser = navigator.userAgent;
+  return /iPhone|iPad|iPod/.test(browser) || (browser.includes('Macintosh') && navigator.maxTouchPoints > 1);
+};
+
 /*
-  mostraAvvisoInstallazione: per ricevere i disegni da Condividi serve l'app
-  installata con Chrome, e solo su Android
+  mostraAvvisoInstallazione: adatta le istruzioni al telefono
 
   STEPS
-  1 - Se non è Android, non serve nessun avviso: ci sono già le istruzioni
+  1 - Su iPhone la condivisione verso l'app non esiste: cambia l'ultimo passaggio
   2 - Con il browser di Samsung la condivisione non funziona: consiglia Chrome
   3 - Se l'app è aperta come pagina, spiega come installarla
 */
 const mostraAvvisoInstallazione = () => {
   const browser = navigator.userAgent;
-  if (!browser.includes('Android')) {
-    return;
+  const installata = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  let avviso = '';
+
+  if (verificaIphone()) {
+    document.getElementById('passaggio-finale').textContent = 'Quando il disegno è pronto, salvalo nelle foto. Poi torna qui, premi Carica il disegno e sceglilo.';
+    document.getElementById('aiuto-finale').classList.add('nascosto');
+    if (!installata) {
+      avviso = 'Prima di inserire i capi installa l\'app: apri questa pagina con Safari, premi il pulsante Condividi e scegli Aggiungi alla schermata Home. Poi usa sempre quella icona: l\'armadio della pagina può restare separato.';
+    }
+  } else if (browser.includes('SamsungBrowser')) {
+    avviso = 'Stai usando il browser di Samsung, che non riesce a ricevere i disegni da Gemini. Apri questo indirizzo con Chrome, poi dai tre puntini scegli Installa app.';
+  } else if (browser.includes('Android') && !installata) {
+    avviso = 'Per ricevere i disegni da Gemini installa l\'app: con Chrome, premi i tre puntini in alto e scegli Installa app o Aggiungi a schermata Home.';
   }
 
-  const installata = window.matchMedia('(display-mode: standalone)').matches;
-  if (browser.includes('SamsungBrowser')) {
-    avvisoInstallazione.textContent = 'Stai usando il browser di Samsung, che non riesce a ricevere i disegni da Gemini. Apri questo indirizzo con Chrome, poi dai tre puntini scegli Installa app.';
-  } else if (!installata) {
-    avvisoInstallazione.textContent = 'Per ricevere i disegni da Gemini installa l\'app: con Chrome, premi i tre puntini in alto e scegli Installa app o Aggiungi a schermata Home.';
-  } else {
-    return;
-  }
-  avvisoInstallazione.classList.remove('nascosto');
+  avvisoInstallazione.textContent = avviso;
+  avvisoInstallazione.classList.toggle('nascosto', avviso === '');
 };
 
 const preparaCondivisione = () => {
@@ -718,7 +736,7 @@ const leggiFotoAutomatica = (evento) => {
   3 - Aggiungi il capo e salva
   4 - Se il salvataggio fallisce togli il capo, altrimenti svuota il form
 */
-const aggiungiCapo = (evento) => {
+const aggiungiCapo = async (evento) => {
   evento.preventDefault();
 
   const capo = leggiFormCapo();
@@ -736,10 +754,15 @@ const aggiungiCapo = (evento) => {
     return;
   }
 
+  dati.daCopiare = contaDaCopiare() + 1; // prima di aggiungere il capo, altrimenti si conta due volte
   // I tre puntini copiano tutte le proprietà di capo nel nuovo oggetto
   dati.capi.push({ id: crypto.randomUUID(), ...capo });
-  if (!salvaEStampa()) {
+  bottoneSalvaCapo.disabled = true; // così un doppio tocco non salva due volte
+  const salvato = await salvaEStampa();
+  bottoneSalvaCapo.disabled = false;
+  if (!salvato) {
     dati.capi.pop();
+    dati.daCopiare = dati.daCopiare - 1;
     stampaArmadio();
     messaggioAggiungi.textContent = 'Non sono riuscito a salvare il capo.';
     return;
@@ -755,16 +778,65 @@ const aggiungiCapo = (evento) => {
   messaggioDisegno.textContent = '';
   proponiOutfit();
   messaggioAggiungi.textContent = `"${capo.nome}" è nell'armadio.`;
+  aggiornaPromemoria();
+  proteggiDati();
 };
 
 // # Copia di sicurezza
 
-const esportaDati = () => {
-  const file = new Blob([JSON.stringify(dati, null, 2)], { type: 'application/json' });
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(file);
-  link.download = `guardaroba-${calcolaOggi()}.json`;
-  link.click();
+// Le versioni vecchie non avevano questo conteggio: lì nessun capo è mai stato copiato
+const contaDaCopiare = () => {
+  return typeof dati.daCopiare === 'number' ? dati.daCopiare : dati.capi.length;
+};
+
+const aggiornaPromemoria = () => {
+  const quanti = contaDaCopiare();
+  promemoria.classList.toggle('nascosto', quanti < 10);
+  testoPromemoria.textContent = `Hai ${quanti} capi nuovi che esistono solo su questo telefono. Salva una copia, per esempio su Drive o iCloud: se cambi telefono o cancelli i dati, li ritrovi.`;
+};
+
+/*
+  esportaDati
+
+  STEPS
+  1 - Prepara il file con tutto l'armadio
+  2 - Su iPhone apri il menu Condividi, da cui si sceglie Salva su File
+  3 - Sugli altri scarica il file
+  4 - Azzera il promemoria
+*/
+const esportaDati = async () => {
+  if (!archivioPronto || dati.capi.length === 0) {
+    messaggioArmadio.textContent = 'Non c\'è ancora niente da copiare.';
+    return;
+  }
+
+  const nomeFile = `guardaroba-${calcolaOggi()}.json`;
+  const file = new File([JSON.stringify(dati)], nomeFile, { type: 'application/json' });
+
+  if (verificaIphone() && navigator.canShare && navigator.canShare({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file] });
+    } catch (errore) {
+      return; // menu chiuso senza salvare: il promemoria resta
+    }
+  } else {
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(file);
+    link.download = nomeFile;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+  }
+
+  dati.daCopiare = 0;
+  await salvaEStampa();
+  aggiornaPromemoria();
+};
+
+// Più tardi: se ne riparla dopo altri 5 capi
+const rimandaCopia = async () => {
+  dati.daCopiare = 5;
+  await salvaEStampa();
+  aggiornaPromemoria();
 };
 
 const importaDati = async () => {
@@ -779,8 +851,13 @@ const importaDati = async () => {
       messaggioArmadio.textContent = 'Questo file non è una copia valida del guardaroba.';
     } else if (confirm('La copia sostituirà tutto l\'armadio attuale. Continuare?')) {
       dati = datiImportati;
-      salvaEStampa();
+      dati.daCopiare = 0; // questa copia esiste già
+      archivioPronto = true;
+      if (!await salvaEStampa()) {
+        return;
+      }
       proponiOutfit();
+      aggiornaPromemoria();
     }
   } catch (errore) {
     messaggioArmadio.textContent = 'Questo file non è una copia valida del guardaroba.';
@@ -801,6 +878,8 @@ bottoneSuccessivo.addEventListener('click', () => spostaOutfit(1));
 listaOutfit.addEventListener('scroll', aggiornaFrecce);
 bottoneMeteo.addEventListener('click', usaMeteo);
 bottoneEsporta.addEventListener('click', esportaDati);
+bottoneCopiaOra.addEventListener('click', esportaDati);
+bottonePiuTardi.addEventListener('click', rimandaCopia);
 inputImporta.addEventListener('change', importaDati);
 bottoniMetodo.forEach((bottone) => {
   bottone.addEventListener('click', () => mostraMetodo(bottone.dataset.metodo));
@@ -841,8 +920,28 @@ aggiungiOpzione(selectTipo, '', 'Scegli...');
     .forEach((tipo) => aggiungiOpzione(gruppoMenu, tipo.id, tipo.etichetta));
   selectTipo.append(gruppoMenu);
 });
-stampaArmadio();
-proponiOutfit();
-aggiornaChiave();
-mostraAvvisoInstallazione();
-riceviDisegnoCondiviso();
+/*
+  avviaApp
+
+  STEPS
+  1 - Leggi l'armadio
+  2 - Se non si riesce, dillo e non salvare niente: i dati potrebbero esserci ancora
+  3 - Mostra la pagina
+*/
+const avviaApp = async () => {
+  aggiornaChiave();
+  mostraAvvisoInstallazione();
+  try {
+    dati = await leggiDati();
+    archivioPronto = true;
+    stampaArmadio();
+    proponiOutfit();
+    aggiornaPromemoria();
+  } catch (errore) {
+    console.warn('Armadio non leggibile.', errore);
+    messaggioOggi.textContent = 'Non riesco ad aprire l\'armadio. Chiudi e riapri l\'app. Se usi la navigazione in incognito, esci: lì non si può salvare.';
+    messaggioArmadio.textContent = messaggioOggi.textContent;
+  }
+  riceviDisegnoCondiviso();
+};
+avviaApp();

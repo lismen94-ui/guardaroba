@@ -183,11 +183,19 @@ const analizzaColori = (valori) => {
   };
 };
 
+// Safari non sa creare immagini webp e le fa png, che pesano molto di più: lì le teniamo più piccole
+const calcolaLatoMassimo = () => {
+  const prova = document.createElement('canvas');
+  prova.width = 1;
+  prova.height = 1;
+  return prova.toDataURL('image/webp').startsWith('data:image/webp') ? 720 : 560;
+};
+
 /*
   preparaDisegno: da un'immagine restituisce il disegno ritagliato, il colore e la fantasia
 
   STEPS
-  1 - Disegna l'immagine in un canvas alto al massimo 720 pixel, per non riempire la memoria del telefono
+  1 - Disegna l'immagine in un canvas non troppo grande, per non riempire la memoria del telefono
   2 - Togli lo sfondo, poi prova a togliere anche le ombre
       Più il capo è chiaro, più bisogna essere prudenti
   3 - Leggi i colori e, se il capo non è chiaro, togli i buchi bianchi
@@ -195,7 +203,7 @@ const analizzaColori = (valori) => {
   5 - Salva il ritaglio come testo in formato webp, che pesa poco
 */
 const preparaDisegno = (immagine) => {
-  const scala = Math.min(1, 720 / Math.max(immagine.naturalWidth, immagine.naturalHeight));
+  const scala = Math.min(1, calcolaLatoMassimo() / Math.max(immagine.naturalWidth, immagine.naturalHeight));
   const larghezza = Math.round(immagine.naturalWidth * scala);
   const altezza = Math.round(immagine.naturalHeight * scala);
 

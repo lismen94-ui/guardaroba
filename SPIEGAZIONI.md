@@ -1,0 +1,90 @@
+# Il codice spiegato
+
+Lo stile è quello degli esercizi del corso: nomi parlanti in italiano e camelCase, `STEPS` prima del codice, sezioni con `// #`, arrow function e metodi degli array.
+
+Leggi i file in quest'ordine.
+
+## 1. dati.js: gli array di oggetti
+
+Un oggetto raccoglie più informazioni sulla stessa cosa, ognuna con il suo nome:
+
+```js
+{ id: 'camicia', etichetta: 'Camicia', categoria: 'sopra', eleganza: 4, calore: 1 }
+```
+
+`eleganza` e `calore` trasformano concetti vaghi in numeri: così il programma può confrontarli.
+
+## 2. archivio.js: salvare i dati
+
+`localStorage` conserva solo testo. `JSON.stringify` trasforma un oggetto in testo, `JSON.parse` fa il contrario.
+
+## 3. colori.js: capire i colori
+
+`#a9c4e4` dice quanto rosso, verde e blu ci sono, ma non se due colori stanno bene insieme.
+`calcolaTinta` lo trasforma in tinta, intensità e luminosità. La tinta è un angolo su una ruota: colori vicini vanno d'accordo, colori opposti contrastano.
+
+`trovaFamiglia` è una catena di `if / else if`: separa i neutri dai colori accesi.
+
+La formula dentro `calcolaTinta` è standard: non serve impararla, basta sapere cosa restituisce.
+
+## 4. disegni.js: ritagliare il capo
+
+Per il computer un'immagine è un array lunghissimo: quattro numeri per ogni pixel (rosso, verde, blu, trasparenza).
+
+`togliSfondo` parte dai bordi e avanza di vicino in vicino finché trova pixel bianchi, come l'acqua che si allarga. Il contorno a matita la ferma: per questo il bianco dentro la camicia resta.
+
+Le ombre grigie si tolgono con altre passate, da provare con soglie diverse finché non sparisce troppo capo. Sui capi bianchi restano: un'ombra e una piega della stoffa bianca hanno lo stesso colore, e si bucherebbe il capo.
+
+`analizzaColori` divide la ruota dei colori in 24 spicchi e conta i pixel accesi in ognuno. Se due spicchi ben presenti sono lontani tra loro, il capo è multicolore; se sono vicini, sono solo sfumature.
+
+## 5. stylist.js: il cervello
+
+1. Quattro `forEach` uno dentro l'altro creano tutte le combinazioni.
+2. `verificaOutfit` scarta gli errori: al primo `return false` si ferma.
+3. `valutaOutfit` esegue nove controlli e somma i punti con un accumulatore.
+4. `sort` ordina per punteggio e `scegliOutfit` ne prende sei, togliendo punti ai capi già usati per non ripetersi.
+
+Esempio con maglione bordeaux, jeans blu e stivaletti marroni:
+
+| Controllo | Punti | Perché |
+|---|---|---|
+| Colori | +14 | un solo colore acceso |
+| Scarpe | +8 | marrone con denim |
+| Contrasto | 0 | né forte né assente |
+
+A questi si aggiungono occasione, temperatura, voti e storico.
+
+"Mi piace" non vota l'outfit intero ma le sue coppie, per esempio maglione + jeans: così vale anche per outfit mai visti. Non è intelligenza artificiale, sono punteggi.
+
+**I capi multicolore** contano come protagonisti: vogliono tutto il resto neutro, e non possono essere due nello stesso outfit.
+
+**I completi** (per esempio una tuta) avrebbero la stessa parola in `completo` e prenderebbero 28 punti insieme. In questa versione l'app non chiede ancora di indicarli.
+
+## 6. main.js: unire tutto
+
+Segue le quattro fasi: preparazione, raccolta dati, elaborazione, output.
+`addEventListener` collega un clic a una funzione. La funzione si passa **senza tonde**: con le tonde partirebbe subito.
+
+## Cosa potresti non aver ancora visto
+
+Non compare negli argomenti dell'esercizio sui metodi degli array:
+
+| Cosa | A cosa serve | Dove |
+|---|---|---|
+| `document.getElementById`, `createElement` | leggere e creare elementi della pagina | main.js |
+| `sort((a, b) => ...)` | ordinare un array | stylist.js |
+| `...` (tre puntini) | copiare i valori di un array o oggetto | stylist.js, main.js |
+| `try / catch` | gestire un errore senza bloccarsi | archivio.js, main.js |
+| `async / await`, `fetch` | aspettare la risposta di un sito | main.js |
+| `canvas` | leggere e modificare i pixel di un'immagine | disegni.js |
+| `while` con una lista | ripetere finché c'è qualcosa da controllare | disegni.js |
+
+## Come i capi si sovrappongono
+
+`creaPalco` dà a ogni disegno la classe della sua categoria (`sopra`, `pantalone`, `scarpe`, `giacca`). Le posizioni sono in `style.css`, sotto "IL PALCO": `position: absolute`, misure in percentuale e `z-index` per decidere chi sta davanti.
+
+## Prova tu
+
+1. **Facile:** in `style.css` cambia `--palco` e guarda cosa succede.
+2. **Medio:** in `dati.js` aggiungi l'occasione "Matrimonio" con `eleganzaIdeale: 4.8` e `eleganzaMinima: 3.5`.
+3. **Difficile:** in `stylist.js` scrivi `controllaGiacca`, che dà 4 punti se giacca e scarpe hanno la stessa famiglia di colore. Attenzione: la giacca può mancare. Poi aggiungila all'array `esiti`.

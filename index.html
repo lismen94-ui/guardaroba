@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="it">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Guardaroba</title>
+  <meta name="theme-color" content="#d5dfe0">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icone/icona-192.png">
+  <link rel="apple-touch-icon" href="./icone/icona-192.png">
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400;500;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="./css/style.css">
+</head>
+
+<body>
+
+  <!-- MENU -->
+  <header>
+    <nav>
+      <button class="bottone-menu attivo" data-sezione="oggi">Oggi</button>
+      <button class="bottone-menu" data-sezione="armadio">Armadio</button>
+      <button class="bottone-menu" data-sezione="aggiungi">Aggiungi</button>
+    </nav>
+  </header>
+
+  <main>
+
+    <!-- SEZIONE 1: L'OUTFIT DEL GIORNO -->
+    <section id="oggi">
+      <details>
+        <summary id="riassunto-scelte"></summary>
+        <form id="form-outfit">
+          <label>Occasione
+            <select id="occasione"></select>
+          </label>
+          <label>Temperatura (°C)
+            <input type="number" id="temperatura" value="12" min="-15" max="45" required>
+          </label>
+          <label>Parti da questo capo
+            <select id="capo-fisso"></select>
+          </label>
+          <div class="bottoni">
+            <button type="submit" class="principale">Proponi outfit</button>
+            <button type="button" id="bottone-meteo">Usa il meteo di qui</button>
+          </div>
+        </form>
+      </details>
+      <p id="messaggio-oggi" class="messaggio" role="status"></p>
+      <div id="lista-outfit" tabindex="0" aria-label="Outfit proposti"></div>
+      <div id="frecce" class="bottoni nascosto">
+        <button type="button" id="bottone-precedente">Precedente</button>
+        <span id="contatore"></span>
+        <button type="button" id="bottone-successivo">Successivo</button>
+      </div>
+    </section>
+
+    <!-- SEZIONE 2: TUTTI I CAPI -->
+    <section id="armadio" class="nascosto">
+      <p id="messaggio-armadio" class="messaggio" role="status"></p>
+      <div id="lista-capi"></div>
+      <div class="bottoni">
+        <button type="button" id="bottone-esporta">Salva una copia</button>
+        <label class="bottone-file">Ripristina una copia
+          <input type="file" id="input-importa" accept="application/json,.json">
+        </label>
+      </div>
+    </section>
+
+    <!-- SEZIONE 3: AGGIUNTA DI UN CAPO -->
+    <section id="aggiungi" class="nascosto">
+      <form id="form-capo">
+        <div class="campi">
+          <h2>1. Che capo è?</h2>
+          <label>Tipo di capo
+            <select id="tipo-capo"></select>
+          </label>
+
+          <h2>2. Crea il disegno</h2>
+          <p>L'app non mostra la foto, ma un disegno del capo fatto da Gemini, l'AI di Google. Ci sono due modi per averlo.</p>
+          <div class="metodi" role="group" aria-label="Come creare il disegno">
+            <button type="button" class="bottone-metodo attivo" data-metodo="gratis" aria-pressed="true"><strong>Con il mio Gemini</strong> Gratis, qualche passaggio a mano</button>
+            <button type="button" class="bottone-metodo" data-metodo="automatico" aria-pressed="false"><strong>Automatico</strong> A pagamento, fa tutto l'app</button>
+          </div>
+
+          <!-- METODO GRATIS -->
+          <div id="metodo-gratis" class="metodo">
+            <p>Usi il tuo account Gemini, anche quello gratuito. L'app prepara il testo giusto, il disegno lo chiedi tu.</p>
+            <ol>
+              <li>Premi <strong>Copia il testo e apri Gemini</strong>.</li>
+              <li>In Gemini premi <strong>+</strong> e scatta la foto del capo, intero e con buona luce.</li>
+              <li>Tieni premuto dove si scrive, scegli <strong>Incolla</strong> e invia.</li>
+              <li>Quando il disegno è pronto, salvalo sul telefono.</li>
+              <li>Torna qui e premi <strong>Carica il disegno</strong>.</li>
+            </ol>
+            <button type="button" id="bottone-copia" class="principale">Copia il testo e apri Gemini</button>
+            <label class="bottone-file">Carica il disegno
+              <input type="file" id="disegno" accept="image/*">
+            </label>
+            <details>
+              <summary>Più veloce: scatta qui e condividi</summary>
+              <p>Scatti dall'app e mandi foto e testo a Gemini con il menu Condividi del telefono. Se in Gemini il testo non compare, incollalo: è già copiato.</p>
+              <label class="bottone-file">Scatta la foto
+                <input type="file" id="foto-da-condividere" accept="image/*" capture="environment">
+              </label>
+              <button type="button" id="bottone-condividi" class="nascosto">Condividi con Gemini</button>
+              <p class="aiuto">Su Android, se hai installato Guardaroba, puoi fare anche il contrario: dal disegno in Gemini premi Condividi e scegli Guardaroba.</p>
+            </details>
+          </div>
+
+          <!-- METODO AUTOMATICO -->
+          <div id="metodo-automatico" class="metodo nascosto">
+            <p>Scatti la foto e il disegno arriva da solo. L'app lo chiede a Google usando una tua <strong>chiave</strong>, cioè un codice personale: paghi tu, a Google, solo i disegni che fai.</p>
+
+            <div id="senza-chiave">
+              <h3>Una volta sola: collega la chiave</h3>
+              <ol>
+                <li>Apri <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a> ed entra con il tuo account Google.</li>
+                <li>Crea una chiave, o usa quella che trovi già pronta.</li>
+                <li>Premi <strong>Set up billing</strong> e aggiungi un metodo di pagamento. Google può chiedere una ricarica di almeno 5 $.</li>
+                <li>Nella pagina <strong>Spend</strong> imposta un tetto di spesa mensile, così non hai sorprese.</li>
+                <li>Copia la chiave e incollala qui sotto.</li>
+              </ol>
+              <label>La tua chiave
+                <input type="password" id="chiave" autocomplete="off" autocapitalize="off" spellcheck="false">
+              </label>
+              <button type="button" id="bottone-salva-chiave" class="principale">Salva la chiave</button>
+              <p class="aiuto">Un disegno costa di solito qualche centesimo di dollaro: il prezzo aggiornato è sul sito di Google. La chiave resta su questo telefono. Trattala come una password: non mandarla a nessuno.</p>
+            </div>
+
+            <div id="con-chiave" class="nascosto">
+              <h3>Fai la foto</h3>
+              <ol>
+                <li>Scatta la foto del capo, intero e con buona luce.</li>
+                <li>Aspetta: può volerci fino a un minuto.</li>
+                <li>Controlla il disegno. Se non ti piace puoi rifarlo, ma ogni tentativo si paga.</li>
+              </ol>
+              <div class="bottoni">
+                <label class="bottone-file principale">Scatta la foto
+                  <input type="file" id="foto-scatta" accept="image/*" capture="environment">
+                </label>
+                <label class="bottone-file">Scegli dalla galleria
+                  <input type="file" id="foto-galleria" accept="image/*">
+                </label>
+                <button type="button" id="bottone-rifai" class="nascosto">Rifai il disegno</button>
+              </div>
+              <button type="button" id="bottone-togli-chiave" class="bottone-testo">Togli la chiave da questo telefono</button>
+            </div>
+          </div>
+
+          <p id="messaggio-disegno" class="messaggio" role="status"></p>
+          <div class="anteprima">
+            <img id="anteprima-disegno" class="nascosto" alt="Anteprima del capo ritagliato">
+            <p id="anteprima-vuota">Qui vedrai il capo, senza sfondo</p>
+          </div>
+
+          <h2>3. Controlla e salva</h2>
+          <label>Nome
+            <input type="text" id="nome-capo" maxlength="40" placeholder="Es. Camicia azzurra" required>
+          </label>
+          <label>Colore principale
+            <input type="color" id="colore-capo" value="#7a8ca3">
+          </label>
+          <label>Fantasia
+            <select id="fantasia-capo">
+              <option value="tintaUnita">Tinta unita</option>
+              <option value="righe">Righe</option>
+              <option value="quadri">Quadri</option>
+              <option value="multicolore">Multicolore, stampa o decori</option>
+            </select>
+          </label>
+          <label>Vestibilità
+            <select id="vestibilita-capo">
+              <option value="regolare">Regolare</option>
+              <option value="aderente">Aderente</option>
+              <option value="ampia">Ampia</option>
+            </select>
+          </label>
+          <button type="submit" class="principale">Metti nell'armadio</button>
+          <p id="messaggio-aggiungi" class="messaggio" role="status"></p>
+        </div>
+      </form>
+    </section>
+
+  </main>
+
+  <!-- L'ordine conta: ogni file usa le funzioni di quelli sopra -->
+  <script src="./js/dati.js"></script>
+  <script src="./js/colori.js"></script>
+  <script src="./js/disegni.js"></script>
+  <script src="./js/gemini.js"></script>
+  <script src="./js/archivio.js"></script>
+  <script src="./js/stylist.js"></script>
+  <script src="./js/main.js"></script>
+</body>
+
+</html>

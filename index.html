@@ -76,20 +76,20 @@
     <section id="aggiungi" class="nascosto">
       <form id="form-capo">
         <div class="campi">
-          <h2>1. Che capo è?</h2>
-          <label>Tipo di capo
-            <select id="tipo-capo"></select>
-          </label>
-
-          <h2>2. Crea il disegno</h2>
+          <h2>1. Crea il disegno</h2>
           <p>L'app non mostra la foto, ma un disegno del capo fatto da Gemini, l'AI di Google. Ci sono due modi per averlo.</p>
           <div class="metodi" role="group" aria-label="Come creare il disegno">
             <button type="button" class="bottone-metodo attivo" data-metodo="gratis" aria-pressed="true"><strong>Con il mio Gemini</strong> Gratis, qualche passaggio a mano</button>
-            <button type="button" class="bottone-metodo" data-metodo="automatico" aria-pressed="false"><strong>Automatico</strong> A pagamento, fa tutto l'app</button>
+            <button type="button" class="bottone-metodo" data-metodo="automatico" aria-pressed="false"><strong>Automatico</strong> A pagamento, riconosce il capo e fa tutto</button>
           </div>
 
           <!-- METODO GRATIS -->
           <div id="metodo-gratis" class="metodo">
+            <div id="posto-tipo-gratis">
+              <label id="scelta-tipo">Che capo è?
+                <select id="tipo-capo"></select>
+              </label>
+            </div>
             <p>Usi il tuo account Gemini, anche quello gratuito. L'app prepara il testo giusto, il disegno lo chiedi tu.</p>
             <ol>
               <li>Premi <strong>Copia il testo e apri Gemini</strong>.</li>
@@ -115,7 +115,7 @@
 
           <!-- METODO AUTOMATICO -->
           <div id="metodo-automatico" class="metodo nascosto">
-            <p>Scatti la foto e il disegno arriva da solo. L'app lo chiede a Google usando una tua <strong>chiave</strong>, cioè un codice personale: paghi tu, a Google, solo i disegni che fai.</p>
+            <p>Scatti la foto e l'app riconosce il capo, crea il disegno e scrive il nome. Chiede tutto a Google usando una tua <strong>chiave</strong>, cioè un codice personale: paghi tu, a Google, solo i disegni che fai.</p>
 
             <div id="senza-chiave">
               <h3>Una volta sola: collega la chiave</h3>
@@ -138,7 +138,7 @@
               <ol>
                 <li>Scatta la foto del capo, intero e con buona luce.</li>
                 <li>Aspetta: può volerci fino a un minuto.</li>
-                <li>Controlla il disegno. Se non ti piace puoi rifarlo, ma ogni tentativo si paga.</li>
+                <li>Controlla disegno, tipo e nome. Se il tipo è sbagliato, correggilo e premi <strong>Rifai il disegno</strong>: ogni tentativo si paga.</li>
               </ol>
               <div class="bottoni">
                 <label class="bottone-file principale">Scatta la foto
@@ -159,7 +159,9 @@
             <p id="anteprima-vuota">Qui vedrai il capo, senza sfondo</p>
           </div>
 
-          <h2>3. Controlla e salva</h2>
+          <h2>2. Controlla e salva</h2>
+          <p>Nome, colore e fantasia li scrive l'app: cambiali se non vanno bene.</p>
+          <div id="posto-tipo-automatico"></div>
           <label>Nome
             <input type="text" id="nome-capo" maxlength="40" placeholder="Es. Camicia azzurra" required>
           </label>
@@ -192,6 +194,7 @@
   <!-- L'ordine conta: ogni file usa le funzioni di quelli sopra -->
   <script src="./js/dati.js"></script>
   <script src="./js/colori.js"></script>
+  <script src="./js/nomi.js"></script>
   <script src="./js/disegni.js"></script>
   <script src="./js/gemini.js"></script>
   <script src="./js/archivio.js"></script>

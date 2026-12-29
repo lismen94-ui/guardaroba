@@ -8,13 +8,14 @@ La stessa app di `app-guardaroba`, da dare a chi vuoi: parte con l'armadio vuoto
 |---|---|---|
 | Costo | gratis, nei limiti del proprio account | si paga Google per ogni disegno |
 | Cosa serve | un account Gemini | una chiave di Google AI Studio con pagamento attivo |
-| Cosa si fa | si copia il testo, si apre Gemini, si riporta qui il disegno | si scatta e basta |
+| Cosa si fa | si sceglie il tipo, si copia il testo, si apre Gemini, si riporta qui il disegno | si scatta e basta: riconosce anche il tipo |
 
 Le istruzioni passo passo sono dentro l'app, in **Aggiungi**.
 
 ## Come funziona nel codice
 
-- `js/gemini.js` manda la foto a Google (solo metodo automatico). Se Google cambia modello, si modifica `modelloGemini`.
+- `js/nomi.js` scrive il nome del capo partendo da tipo, colore e fantasia.
+- `js/gemini.js` chiede a Google che capo è e poi il disegno (solo metodo automatico). Se Google cambia modelli, si modificano `modelloDisegno` e `modelloRiconoscimento`.
 - `sw.js` e `manifest.webmanifest` servono a installare l'app e a ricevere un disegno dal menu Condividi. Funzionano solo online, non aprendo il file con doppio clic.
 - Gli altri file sono spiegati in `SPIEGAZIONI.md`.
 

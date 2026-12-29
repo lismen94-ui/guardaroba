@@ -52,6 +52,7 @@ const inputFotoScatta = document.getElementById('foto-scatta');
 const inputFotoGalleria = document.getElementById('foto-galleria');
 const bottoneRifai = document.getElementById('bottone-rifai');
 const riquadroRisultato = document.getElementById('risultato');
+const avvisoInstallazione = document.getElementById('avviso-installazione');
 const messaggioDisegno = document.getElementById('messaggio-disegno');
 const messaggioAggiungi = document.getElementById('messaggio-aggiungi');
 
@@ -439,7 +440,7 @@ const riceviDisegnoCondiviso = async () => {
   if (esito) {
     history.replaceState(null, '', './');
     mostraSezione('aggiungi');
-    const consiglio = 'Salva il disegno sul telefono e usa Carica il disegno.';
+    const consiglio = 'Prova ad aprire e installare l\'app con Chrome, oppure salva il disegno sul telefono e usa Carica il disegno.';
     try {
       const deposito = await caches.open('condivisi');
       const indirizzo = new URL('./disegno-condiviso', location.href).href;
@@ -575,9 +576,35 @@ const copiaTesto = async () => {
 
 const apriGemini = async () => {
   if (await copiaTesto()) {
-    messaggioDisegno.textContent = 'Testo copiato. In Gemini aggiungi la foto, incolla il testo e invia.';
+    messaggioDisegno.textContent = 'Testo copiato. In Gemini aggiungi la foto, incolla il testo e invia. Poi condividi il disegno con Guardaroba.';
   }
   window.open('https://gemini.google.com/app', '_blank', 'noopener');
+};
+
+/*
+  mostraAvvisoInstallazione: per ricevere i disegni da Condividi serve l'app
+  installata con Chrome, e solo su Android
+
+  STEPS
+  1 - Se non è Android, non serve nessun avviso: ci sono già le istruzioni
+  2 - Con il browser di Samsung la condivisione non funziona: consiglia Chrome
+  3 - Se l'app è aperta come pagina, spiega come installarla
+*/
+const mostraAvvisoInstallazione = () => {
+  const browser = navigator.userAgent;
+  if (!browser.includes('Android')) {
+    return;
+  }
+
+  const installata = window.matchMedia('(display-mode: standalone)').matches;
+  if (browser.includes('SamsungBrowser')) {
+    avvisoInstallazione.textContent = 'Stai usando il browser di Samsung, che non riesce a ricevere i disegni da Gemini. Apri questo indirizzo con Chrome, poi dai tre puntini scegli Installa app.';
+  } else if (!installata) {
+    avvisoInstallazione.textContent = 'Per ricevere i disegni da Gemini installa l\'app: con Chrome, premi i tre puntini in alto e scegli Installa app o Aggiungi a schermata Home.';
+  } else {
+    return;
+  }
+  avvisoInstallazione.classList.remove('nascosto');
 };
 
 const preparaCondivisione = () => {
@@ -817,4 +844,5 @@ aggiungiOpzione(selectTipo, '', 'Scegli...');
 stampaArmadio();
 proponiOutfit();
 aggiornaChiave();
+mostraAvvisoInstallazione();
 riceviDisegnoCondiviso();

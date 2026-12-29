@@ -1,0 +1,231 @@
+/* RESET */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+/* VARIABILI: cambia qui i colori di tutta l'app */
+:root {
+  --sfondo: #ffffff;
+  --palco: #d5dfe0;
+  --testo: #22282b;
+  --testo-chiaro: #59656a;
+  --linea: #c3ced0;
+  --principale: #b5402a;
+}
+
+/* REGOLE GENERALI */
+body {
+  font-family: "Gabarito", "Segoe UI", Roboto, sans-serif;
+  font-size: 17px;
+  line-height: 1.45;
+  color: var(--testo);
+  background-color: var(--sfondo);
+}
+
+button, input, select, .bottone-file {
+  font: inherit;
+  color: inherit;
+  min-height: 48px;
+  padding: 10px 18px;
+  border: 1px solid var(--linea);
+  border-radius: 24px;
+  background-color: var(--sfondo);
+}
+
+button, .bottone-file, summary { cursor: pointer; }
+button:disabled { opacity: 0.45; cursor: default; }
+
+button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible,
+#lista-outfit:focus-visible, .bottone-file:focus-within {
+  outline: 3px solid var(--principale);
+  outline-offset: 2px;
+}
+
+.nascosto { display: none !important; }
+
+.principale {
+  color: #ffffff;
+  background-color: var(--principale);
+  border-color: var(--principale);
+}
+
+.messaggio, .aiuto { color: var(--testo-chiaro); }
+.messaggio { margin: 12px 0; }
+.messaggio:empty { display: none; }
+.aiuto { font-size: 15px; margin-top: 6px; }
+.bottoni { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+h2 { font-size: 26px; font-weight: 700; line-height: 1.15; }
+
+/* MENU */
+header { max-width: 1040px; margin: 0 auto; padding: 14px 16px 6px; }
+nav { display: flex; gap: 20px; }
+
+.bottone-menu {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  font-size: 24px;
+  font-weight: 700;
+  color: #7b878b;
+  background: none;
+}
+
+.bottone-menu.attivo { color: var(--testo); }
+
+/* MAIN */
+main { max-width: 1040px; margin: 0 auto; padding: 0 16px 48px; }
+
+form label { display: grid; gap: 4px; font-size: 15px; color: var(--testo-chiaro); }
+form label input, form label select { width: 100%; font-size: 17px; color: var(--testo); }
+
+summary { padding: 8px 0 12px; color: var(--testo-chiaro); }
+#form-outfit { display: grid; gap: 14px; padding-bottom: 18px; }
+
+/* OUTFIT: si scorre di lato, uno per volta */
+#lista-outfit {
+  display: flex;
+  gap: 16px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  border-radius: 20px;
+}
+
+.outfit {
+  flex: 0 0 100%;
+  scroll-snap-align: start;
+  display: grid;
+  align-content: start;
+  gap: 18px;
+}
+
+/* IL PALCO: i capi sono messi uno sull'altro come se fossero indossati.
+   Le posizioni sono in percentuale, così funziona su ogni schermo. */
+.palco {
+  position: relative;
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  aspect-ratio: 100 / 138;
+  border-radius: 20px;
+  background-color: var(--palco);
+  overflow: hidden;
+}
+
+.palco img { position: absolute; object-fit: contain; filter: drop-shadow(0 3px 5px rgba(34, 40, 43, 0.22)); }
+
+.palco .sopra { top: 3%; left: 20%; width: 60%; height: 45%; object-position: top; z-index: 3; }
+.palco .pantalone { top: 37%; left: 18%; width: 64%; height: 58%; object-position: top; z-index: 2; }
+.palco .scarpe { bottom: 2%; left: 62%; width: 36%; height: 24%; object-position: bottom; z-index: 4; }
+
+.palco .pantalone.gonna { top: 41%; left: 29%; width: 42%; }
+
+/* Con la giacca: la giacca sta dietro a sinistra, il resto si sposta a destra */
+.palco.con-giacca .giacca { top: 3%; left: 2%; width: 60%; height: 58%; object-position: top; z-index: 1; }
+.palco.con-giacca .sopra { top: 6%; left: 41%; width: 57%; height: 42%; }
+.palco.con-giacca .pantalone { top: 40%; left: 42%; width: 56%; height: 56%; }
+.palco.con-giacca .pantalone.gonna { top: 42%; left: 50%; width: 38%; }
+.palco.con-giacca .scarpe { left: 6%; width: 40%; }
+
+.posto-vuoto {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  text-align: center;
+  border: 2px dashed #7d8d91;
+  border-radius: 16px;
+  color: #46545a;
+}
+
+.posto-vuoto.sopra { top: 6%; left: 20%; width: 60%; height: 36%; }
+.posto-vuoto.pantalone { top: 53%; left: 29%; width: 32%; height: 40%; z-index: 1; }
+.posto-vuoto.scarpe { bottom: 3%; left: 62%; width: 34%; height: 21%; padding: 4px; }
+
+.testi-outfit { display: grid; gap: 14px; align-content: start; }
+.testi-outfit ul { padding-left: 20px; color: var(--testo-chiaro); }
+
+#frecce { justify-content: space-between; margin-top: 16px; }
+
+/* ARMADIO */
+#lista-capi {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 20px 14px;
+  margin-bottom: 28px;
+}
+
+.capo img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  padding: 12px;
+  object-fit: contain;
+  border-radius: 16px;
+  background-color: var(--palco);
+}
+
+.capo .bottoni { gap: 6px; }
+.capo p { margin: 8px 0; font-weight: 500; line-height: 1.25; overflow-wrap: anywhere; }
+.capo button { min-height: 44px; padding: 6px 12px; font-size: 15px; }
+
+.bottone-file { display: inline-flex; align-items: center; position: relative; }
+.bottone-file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+
+/* AGGIUNGI */
+#form-capo { max-width: 560px; padding-top: 10px; }
+#form-capo h2 { font-size: 22px; margin-top: 10px; }
+h3 { font-size: 18px; line-height: 1.25; }
+
+.metodi { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+.bottone-metodo {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  font-size: 15px;
+  line-height: 1.3;
+  text-align: left;
+}
+
+.bottone-metodo strong { font-size: 17px; }
+.bottone-metodo.attivo { border: 2px solid var(--testo); padding: 11px 13px; }
+
+.metodo, #senza-chiave, #con-chiave { display: grid; gap: 14px; }
+.metodo ol { display: grid; gap: 8px; padding-left: 24px; }
+.metodo a { color: var(--principale); }
+.metodo details { border-top: 1px solid var(--linea); padding-top: 6px; }
+.metodo details[open] { display: grid; gap: 12px; }
+.bottone-file { justify-content: center; font-size: 17px; }
+form label.bottone-file { color: var(--testo); display: inline-flex; }
+form label.bottone-file.principale { color: #ffffff; }
+form label.bottone-file input { width: 100%; }
+.bottone-testo { justify-self: start; padding: 0; border: 0; color: var(--testo-chiaro); text-decoration: underline; background: none; }
+.campi { display: grid; gap: 16px; }
+#colore-capo { padding: 6px 12px; }
+
+.anteprima {
+  display: grid;
+  place-items: center;
+  height: 300px;
+  padding: 16px;
+  border-radius: 20px;
+  background-color: var(--palco);
+  color: #46545a;
+}
+
+.anteprima img { max-width: 100%; max-height: 268px; }
+
+/* SCHERMI GRANDI */
+@media (min-width: 800px) {
+  #form-outfit { grid-template-columns: repeat(3, 1fr); }
+  #form-outfit .bottoni { grid-column: 1 / -1; }
+  .outfit { grid-template-columns: 520px 1fr; gap: 40px; align-items: center; }
+  .testi-outfit { align-content: center; }
+  h2 { font-size: 34px; }
+}

@@ -8,6 +8,32 @@
   4 - Scegli le migliori, diverse tra loro (scegliOutfit)
 */
 
+// # Le tabelle: cosa sta bene con cosa
+
+// Per ogni pantalone o gonna, le scarpe ammesse. Quelle fuori elenco non escono mai
+const scarpeAdatte = {
+  jeans: ['sneakers', 'stivaletti', 'anfibi', 'mocassini', 'ballerine', 'tacchi'],
+  chino: ['sneakers', 'stivaletti', 'mocassini', 'ballerine', 'tacchi', 'scarpeEleganti'],
+  pantaloneElegante: ['stivaletti', 'mocassini', 'ballerine', 'tacchi', 'scarpeEleganti'],
+  pantaloneSportivo: ['sneakers'],
+  pantaloncini: ['sneakers', 'mocassini', 'ballerine'],
+  gonna: ['sneakers', 'stivaletti', 'anfibi', 'mocassini', 'ballerine', 'tacchi'],
+  gonnaElegante: ['stivaletti', 'ballerine', 'tacchi']
+};
+
+// Per i pantaloni e le gonne più esigenti, le parti sopra ammesse
+const sopraAdatti = {
+  pantaloneElegante: ['camicia', 'polo', 'maglione', 'dolcevita', 'cardigan'],
+  gonnaElegante: ['camicia', 'maglione', 'dolcevita', 'cardigan', 'tshirt'],
+  pantaloneSportivo: ['felpa', 'giaccaTuta', 'tshirt']
+};
+
+// Per le parti sopra sportive, le scarpe ammesse: niente tacchi sotto una felpa
+const scarpeConSportivi = {
+  felpa: ['sneakers', 'anfibi'],
+  giaccaTuta: ['sneakers']
+};
+
 // # Funzioni di supporto
 
 // I capi di un outfit in un array. La giacca può mancare.
@@ -36,15 +62,79 @@ const creaEsito = (punti, motivo) => {
   return { punti: punti, motivo: motivo };
 };
 
+// Di un capo decorato, qui conta solo il colore di fondo
+const trovaFamigliaDiFondo = (capo) => trovaFamiglia({ tipo: capo.tipo, colore: capo.colore });
+
 // # Le regole fisse: basta un errore e l'outfit è scartato
+
+/*
+  verificaScarpe: il tipo è giusto? E il colore?
+
+  STEPS
+  1 - Il tipo di scarpa dev'essere nella tabella di quel pantalone o gonna,
+      e in quella della parte sopra se è sportiva
+  2 - Scarpe multicolore o accese: tutto il resto dev'essere neutro
+  3 - Scarpe marroni o cammello: sotto vogliono jeans, blu, beige o bianco,
+      e sopra niente nero, niente fantasie vistose e niente colori freddi
+  4 - Scarpe nere: non sotto il marrone
+*/
+const verificaScarpe = (outfit) => {
+  if (!scarpeAdatte[outfit.pantalone.tipo].includes(outfit.scarpe.tipo)) {
+    return false;
+  }
+
+  const scarpeSportive = scarpeConSportivi[outfit.sopra.tipo];
+  if (scarpeSportive && !scarpeSportive.includes(outfit.scarpe.tipo)) {
+    return false;
+  }
+
+  const coloreScarpe = trovaFamiglia(outfit.scarpe);
+  const altriCapi = elencaCapi(outfit).filter((capo) => capo !== outfit.scarpe);
+
+  if (coloreScarpe === 'multicolore' || coloreScarpe === 'acceso') {
+    return altriCapi.every((capo) => !['multicolore', 'acceso'].includes(trovaFamiglia(capo)));
+  }
+
+  if (coloreScarpe === 'marrone') {
+    const sottoAdatto = ['denim', 'navy', 'beige', 'bianco', 'marrone'].includes(trovaFamigliaDiFondo(outfit.pantalone));
+    const sopraAdatto = altriCapi.every((capo) => {
+      const famiglia = trovaFamiglia(capo);
+      // 36 è la tinta del cuoio: i colori caldi le stanno vicini
+      const freddo = famiglia === 'acceso' && calcolaDistanzaTinte(calcolaTinta(capo.colore).tinta, 36) > 60;
+      return !['nero', 'multicolore'].includes(famiglia) && !freddo;
+    });
+    return sottoAdatto && sopraAdatto;
+  }
+
+  if (coloreScarpe === 'nero') {
+    return trovaFamigliaDiFondo(outfit.pantalone) !== 'marrone';
+  }
+  return true;
+};
+
+/*
+  verificaAccesi: i colori accesi vanno d'accordo?
+  Uno solo va sempre bene. Due solo se sono vicini. Con un capo multicolore, nessuno.
+*/
+const verificaAccesi = (capi) => {
+  const accesi = trovaAccesi(capi);
+  if (accesi.length === 0) {
+    return true;
+  }
+  if (accesi.length > 2 || capi.some((capo) => trovaFamiglia(capo) === 'multicolore')) {
+    return false;
+  }
+  return accesi.length === 1
+    || calcolaDistanzaTinte(calcolaTinta(accesi[0].colore).tinta, calcolaTinta(accesi[1].colore).tinta) <= 35;
+};
 
 /*
   STEPS
   1 - Eleganza: niente felpa con le scarpe eleganti
   2 - Fantasie: al massimo una
-  3 - Colori accesi: al massimo due
+  3 - Colori accesi e scarpe: vedi verificaAccesi e verificaScarpe
   4 - Jeans su jeans: solo se uno è molto più chiaro
-  5 - Tuta: solo con le sneakers
+  5 - Parte sopra: adatta al pantalone o alla gonna
   6 - Strati: niente blazer o cardigan sopra capi già spessi
   7 - Clima: niente pantaloncini col freddo, niente lana o giacca col caldo
 */
@@ -61,7 +151,7 @@ const verificaOutfit = (outfit, temperatura) => {
     return false;
   }
 
-  if (trovaAccesi(capi).length > 2) {
+  if (!verificaAccesi(capi) || !verificaScarpe(outfit)) {
     return false;
   }
 
@@ -71,8 +161,8 @@ const verificaOutfit = (outfit, temperatura) => {
     }
   }
 
-  // Il pantalone della tuta vuole le sneakers
-  if (outfit.pantalone.tipo === 'pantaloneSportivo' && outfit.scarpe.tipo !== 'sneakers') {
+  const sopraAmmessi = sopraAdatti[outfit.pantalone.tipo];
+  if (sopraAmmessi && !sopraAmmessi.includes(outfit.sopra.tipo)) {
     return false;
   }
 
@@ -104,13 +194,9 @@ const controllaColori = (outfit) => {
   const multicolore = elencaCapi(outfit).find((capo) => trovaFamiglia(capo) === 'multicolore');
 
   // Un capo multicolore vuole tutto il resto neutro
-  if (multicolore && accesi.length === 0) {
+  if (multicolore) {
     return creaEsito(14, `Tutta l'attenzione su ${multicolore.nome}: il resto è neutro.`);
   }
-  if (multicolore) {
-    return creaEsito(-18);
-  }
-
   if (accesi.length === 0) {
     return creaEsito(8, 'Tutti colori neutri: difficile sbagliare.');
   }
@@ -118,14 +204,8 @@ const controllaColori = (outfit) => {
     return creaEsito(14, `Un solo colore protagonista: ${accesi[0].nome}. Il resto è neutro.`);
   }
 
-  const distanza = calcolaDistanzaTinte(calcolaTinta(accesi[0].colore).tinta, calcolaTinta(accesi[1].colore).tinta);
-  if (distanza <= 35) {
-    return creaEsito(10, 'I due colori sono vicini tra loro: effetto tono su tono.');
-  }
-  if (distanza >= 150) {
-    return creaEsito(4, 'I due colori sono opposti: contrasto deciso.');
-  }
-  return creaEsito(-16);
+  // Se sono due, verificaAccesi ha già controllato che siano vicini
+  return creaEsito(10, 'I due colori sono vicini tra loro: effetto tono su tono.');
 };
 
 const controllaContrasto = (outfit) => {
@@ -153,15 +233,12 @@ const controllaContrasto = (outfit) => {
 const controllaScarpe = (outfit) => {
   const scarpe = trovaFamiglia(outfit.scarpe);
   // Di un pantalone o gonna decorati qui conta solo il colore di fondo
-  const pantalone = trovaFamiglia({ tipo: outfit.pantalone.tipo, colore: outfit.pantalone.colore });
+  const pantalone = trovaFamigliaDiFondo(outfit.pantalone);
 
   if (scarpe === 'marrone' && ['navy', 'denim', 'beige'].includes(pantalone)) {
     return creaEsito(8, 'Le scarpe marroni scaldano il colore del pantalone.');
   }
-  if (scarpe === 'marrone' && pantalone === 'nero') {
-    return creaEsito(-10);
-  }
-  if (scarpe === 'nero' && ['marrone', 'beige'].includes(pantalone)) {
+  if (scarpe === 'nero' && pantalone === 'beige') {
     return creaEsito(-8);
   }
   if (scarpe === 'nero' && ['nero', 'grigio'].includes(pantalone)) {
@@ -229,6 +306,19 @@ const elencaCoppie = (outfit) => {
     coppie.push(`${outfit.giacca.id}|${outfit.sopra.id}`);
   }
   return coppie;
+};
+
+// Riconosce un outfit preciso: gli id dei suoi capi in ordine
+const creaFirma = (outfit) => elencaCapi(outfit).map((capo) => capo.id).sort().join('|');
+
+// true se l'outfit contiene qualcosa che la persona ha bocciato
+const verificaBocciato = (outfit, dati) => {
+  const scartati = dati.scartati || []; // i dati vecchi non hanno questo elenco
+  const coppie = elencaCoppie(outfit);
+  // Nella prima versione "Non mi piace" toglieva un punto a tutte le coppie:
+  // se sono tutte negative, è un outfit già bocciato allora
+  const bocciatoInPassato = coppie.every((coppia) => dati.voti[coppia] < 0);
+  return bocciatoInPassato || coppie.some((coppia) => dati.voti[coppia] <= -3) || scartati.includes(creaFirma(outfit));
 };
 
 const controllaVoti = (outfit, voti) => {
@@ -335,6 +425,13 @@ const creaClassifica = (dati, scelte) => {
   }
 
   const occasione = occasioni.find((elemento) => elemento.id === scelte.occasione);
+  const consentito = (outfit) => {
+    return calcolaEleganzaMedia(outfit) >= occasione.eleganzaMinima
+      && !occasione.scarpeVietate.includes(outfit.scarpe.tipo)
+      && verificaOutfit(outfit, scelte.temperatura)
+      && !verificaBocciato(outfit, dati);
+  };
+
   const classifica = [];
   trovaCategoria('sopra').forEach((sopra) => {
     trovaCategoria('pantalone').forEach((pantalone) => {
@@ -342,8 +439,7 @@ const creaClassifica = (dati, scelte) => {
         giacche.forEach((giacca) => {
           const outfit = { sopra: sopra, pantalone: pantalone, scarpe: scarpe, giacca: giacca };
           const contieneCapoFisso = scelte.idCapoFisso === '' || elencaCapi(outfit).some((capo) => capo.id === scelte.idCapoFisso);
-          const abbastanzaElegante = calcolaEleganzaMedia(outfit) >= occasione.eleganzaMinima;
-          if (contieneCapoFisso && abbastanzaElegante && verificaOutfit(outfit, scelte.temperatura)) {
+          if (contieneCapoFisso && consentito(outfit)) {
             classifica.push(valutaOutfit(outfit, scelte, dati));
           }
         });
@@ -358,14 +454,14 @@ const creaClassifica = (dati, scelte) => {
   scegliOutfit: prende i migliori evitando di ripetere sempre gli stessi capi
 
   STEPS
-  1 - Scarta gli outfit molto peggiori del primo
+  1 - Scarta gli outfit peggiori del primo: meglio due proposte buone che sei così così
   2 - A ogni giro togli punti a chi contiene capi già usati negli outfit scelti
   3 - Prendi quello che ha ancora più punti
   4 - Ripeti finché bastano
 */
 const scegliOutfit = (classificaCompleta, quanti) => {
   const punteggioMigliore = classificaCompleta[0].punteggio;
-  let rimasti = classificaCompleta.filter((risultato) => punteggioMigliore - risultato.punteggio <= 28);
+  let rimasti = classificaCompleta.filter((risultato) => punteggioMigliore - risultato.punteggio <= 20);
   const scelti = [];
   const capiUsati = []; // un capo usato due volte compare due volte
 

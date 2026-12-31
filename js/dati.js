@@ -14,7 +14,7 @@ const tipiCapo = [
   { id: 'giaccaTuta', etichetta: 'Giacca della tuta', genere: 'f', categoria: 'sopra', eleganza: 1, calore: 2 },
   { id: 'jeans', etichetta: 'Jeans', genere: 'mp', categoria: 'pantalone', eleganza: 2, calore: 2 },
   { id: 'chino', etichetta: 'Chino', genere: 'm', categoria: 'pantalone', eleganza: 3, calore: 2 },
-  { id: 'pantaloneElegante', etichetta: 'Pantalone elegante', genere: 'm', categoria: 'pantalone', eleganza: 4, calore: 2 },
+  { id: 'pantaloneElegante', etichetta: 'Pantalone elegante', genere: 'm', categoria: 'pantalone', eleganza: 5, calore: 2 },
   { id: 'pantaloneSportivo', etichetta: 'Pantalone sportivo', genere: 'm', categoria: 'pantalone', eleganza: 1, calore: 2 },
   { id: 'pantaloncini', etichetta: 'Pantaloncini', genere: 'mp', categoria: 'pantalone', eleganza: 1, calore: 0 },
   { id: 'gonna', etichetta: 'Gonna', genere: 'f', categoria: 'pantalone', eleganza: 3, calore: 1 },
@@ -36,9 +36,9 @@ const tipiCapo = [
 
 /* eleganzaIdeale: l'eleganza media che cerchiamo per quell'occasione */
 const occasioni = [
-  { id: 'tempoLibero', etichetta: 'Tempo libero', eleganzaIdeale: 2, eleganzaMinima: 0 },
-  { id: 'lavoro', etichetta: 'Lavoro', eleganzaIdeale: 3, eleganzaMinima: 2 },
-  { id: 'cena', etichetta: 'Cena o serata', eleganzaIdeale: 3.8, eleganzaMinima: 2.8 }
+  { id: 'tempoLibero', etichetta: 'Tempo libero', eleganzaIdeale: 2, eleganzaMinima: 0, scarpeVietate: [] },
+  { id: 'lavoro', etichetta: 'Lavoro', eleganzaIdeale: 3, eleganzaMinima: 2, scarpeVietate: [] },
+  { id: 'cena', etichetta: 'Cena o serata', eleganzaIdeale: 3.8, eleganzaMinima: 2.8, scarpeVietate: ['sneakers', 'anfibi'] }
 ];
 
 // # Le funzioni sui dati

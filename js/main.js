@@ -206,6 +206,32 @@ const votaOutfit = (outfit, voto) => {
   return salvaEStampa();
 };
 
+/*
+  bocciaOutfit: quello che la persona boccia non esce più
+
+  STEPS
+  1 - "Tutto l'insieme" boccia solo questo outfit preciso
+  2 - Gli altri motivi bocciano una coppia, per esempio quelle scarpe con quel pantalone
+  3 - Salva com'era prima, così si può annullare
+*/
+const bocciaOutfit = (outfit, motivo) => {
+  const prima = { voti: { ...dati.voti }, scartati: [...(dati.scartati || [])] };
+  const coppie = {
+    scarpe: `${outfit.pantalone.id}|${outfit.scarpe.id}`,
+    sopra: `${outfit.sopra.id}|${outfit.pantalone.id}`
+  };
+  if (outfit.giacca) {
+    coppie.giacca = `${outfit.giacca.id}|${outfit.sopra.id}`;
+  }
+
+  if (coppie[motivo]) {
+    dati.voti[coppie[motivo]] = -3;
+  } else {
+    dati.scartati = [...prima.scartati, creaFirma(outfit)];
+  }
+  return prima;
+};
+
 const indossaOutfit = (outfit) => {
   // Un solo outfit al giorno: l'ultima scelta sostituisce la precedente
   dati.storico = dati.storico.filter((giorno) => giorno.data !== calcolaOggi());
@@ -280,14 +306,45 @@ const creaSchedaOutfit = (risultato) => {
     }
   };
 
-  const gestisciVoto = async (voto) => {
+  const gestisciMiPiace = async () => {
     bottoneMiPiace.disabled = true;
     bottoneNonMiPiace.disabled = true;
-    stampaConferma(await votaOutfit(outfit, voto), 'Voto salvato: ne terrò conto dalla prossima proposta.');
+    stampaConferma(await votaOutfit(outfit, 1), 'Voto salvato: ne terrò conto dalla prossima proposta.');
   };
 
-  const bottoneMiPiace = creaBottone('Mi piace', () => gestisciVoto(1));
-  const bottoneNonMiPiace = creaBottone('Non mi piace', () => gestisciVoto(-1));
+  // Al posto dei bottoni chiede cosa non va: così l'app impara la cosa giusta
+  const chiediMotivo = () => {
+    conferma.textContent = 'Cosa non va?';
+    const motivi = [
+      { id: 'scarpe', testo: 'Le scarpe lì sotto' },
+      { id: 'sopra', testo: 'Sopra con sotto' },
+      { id: 'tutto', testo: 'Tutto l\'insieme' }
+    ];
+    if (outfit.giacca) {
+      motivi.splice(2, 0, { id: 'giacca', testo: 'La giacca' });
+    }
+    bottoni.replaceChildren(...motivi.map((motivo) => creaBottone(motivo.testo, () => gestisciBocciatura(motivo.id))));
+  };
+
+  const gestisciBocciatura = async (motivo) => {
+    const prima = bocciaOutfit(outfit, motivo);
+    const spiegazioni = {
+      scarpe: `Non ti propongo più ${outfit.scarpe.nome} con ${outfit.pantalone.nome}.`,
+      sopra: `Non ti propongo più ${outfit.sopra.nome} con ${outfit.pantalone.nome}.`,
+      giacca: outfit.giacca ? `Non ti propongo più ${outfit.giacca.nome} su ${outfit.sopra.nome}.` : '',
+      tutto: 'Non ti propongo più questo outfit.'
+    };
+    bottoni.replaceChildren(creaBottone('Annulla', async () => {
+      dati.voti = prima.voti;
+      dati.scartati = prima.scartati;
+      stampaConferma(await salvaEStampa(), 'Annullato.');
+      bottoni.replaceChildren(bottoneMiPiace, bottoneNonMiPiace, bottoneIndossa);
+    }));
+    stampaConferma(await salvaEStampa(), spiegazioni[motivo]);
+  };
+
+  const bottoneMiPiace = creaBottone('Mi piace', gestisciMiPiace);
+  const bottoneNonMiPiace = creaBottone('Non mi piace', chiediMotivo);
   const bottoneIndossa = creaBottone('Lo metto oggi', async () => {
     stampaConferma(await indossaOutfit(outfit), 'Segnato: nei prossimi giorni ti proporrò altro.');
   });
@@ -298,7 +355,7 @@ const creaSchedaOutfit = (risultato) => {
 
   const testi = document.createElement('div');
   testi.className = 'testi-outfit';
-  testi.append(titolo, elencoMotivi, bottoni, conferma);
+  testi.append(titolo, elencoMotivi, conferma, bottoni);
 
   scheda.append(creaPalco(elencaCapi(outfit)), testi);
   return scheda;
@@ -355,6 +412,16 @@ const mostraIncompleto = (mancanti) => {
   listaOutfit.append(scheda);
 };
 
+// Meglio nessuna proposta che una brutta, ma va detto cosa manca
+const spiegaNessunOutfit = () => {
+  const capoFisso = dati.capi.find((capo) => capo.id === selectCapoFisso.value);
+  if (capoFisso && scarpeAdatte[capoFisso.tipo]) {
+    const elenco = scarpeAdatte[capoFisso.tipo].map((idTipo) => trovaTipo(idTipo).etichetta.toLowerCase()).join(', ');
+    return `Con quello che c'è nell'armadio non trovo niente di bello per ${capoFisso.nome}. Le scarpe adatte sono: ${elenco}, in un colore che ci stia bene.`;
+  }
+  return 'Con quello che c\'è nell\'armadio non trovo niente di abbastanza bello. Prova un\'altra occasione, un altro capo di partenza o aggiungi capi semplici, a tinta unita.';
+};
+
 /*
   STEPS
   1 - Se manca una categoria di capi, mostra il posto vuoto e fermati
@@ -382,11 +449,7 @@ const proponiOutfit = () => {
   });
 
   if (classifica.length === 0) {
-    messaggioOggi.textContent = 'Nessuna combinazione rispetta le regole di stile. Prova un altro capo di partenza o aggiungi capi.';
-    const haScarpeSemplici = dati.capi.some((capo) => trovaTipo(capo.tipo).categoria === 'scarpe' && capo.fantasia === 'tintaUnita');
-    if (!haScarpeSemplici) {
-      messaggioOggi.textContent = 'Qui servono scarpe a tinta unita: quelle che hai sono multicolore e litigano con questo capo.';
-    }
+    messaggioOggi.textContent = spiegaNessunOutfit();
     return;
   }
 

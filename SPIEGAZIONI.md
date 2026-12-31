@@ -87,8 +87,16 @@ Non compare negli argomenti dell'esercizio sui metodi degli array:
 
 `creaPalco` dà a ogni disegno la classe della sua categoria (`sopra`, `pantalone`, `scarpe`, `giacca`). Le posizioni sono in `style.css`, sotto "IL PALCO": `position: absolute`, misure in percentuale e `z-index` per decidere chi sta davanti.
 
+## Le tabelle di stylist.js
+
+All'inizio del file ci sono tre tabelle: `scarpeAdatte`, `sopraAdatti` e `scarpeConSportivi`. Dicono quali capi possono stare insieme. **Per cambiare lo stile dell'app si parte da lì**: basta aggiungere o togliere una parola da un elenco.
+
+Se aggiungi un nuovo tipo di pantalone o gonna in `dati.js`, dagli anche una riga in `scarpeAdatte`.
+
+"Non mi piace" chiede cosa non va e boccia quella coppia per sempre, per esempio quelle scarpe con quel pantalone.
+
 ## Prova tu
 
 1. **Facile:** in `style.css` cambia `--palco` e guarda cosa succede.
-2. **Medio:** in `dati.js` aggiungi l'occasione "Matrimonio" con `eleganzaIdeale: 4.8` e `eleganzaMinima: 3.5`.
+2. **Medio:** in `dati.js` aggiungi l'occasione "Matrimonio" con `eleganzaIdeale: 4.8` `eleganzaMinima: 3.5` e `scarpeVietate: ['sneakers', 'anfibi']`.
 3. **Difficile:** in `stylist.js` scrivi `controllaGiacca`, che dà 4 punti se giacca e scarpe hanno la stessa famiglia di colore. Attenzione: la giacca può mancare. Poi aggiungila all'array `esiti`.

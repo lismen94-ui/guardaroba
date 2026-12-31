@@ -172,6 +172,12 @@ const verificaOutfit = (outfit, temperatura) => {
     return false;
   }
 
+  // La pelle non va con la tuta
+  const conTuta = outfit.pantalone.tipo === 'pantaloneSportivo' || outfit.sopra.tipo === 'giaccaTuta';
+  if (outfit.giacca && outfit.giacca.tipo === 'giaccaPelle' && conTuta) {
+    return false;
+  }
+
   if (outfit.pantalone.tipo === 'pantaloncini' && temperatura < 18) {
     return false;
   }

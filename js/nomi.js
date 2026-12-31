@@ -42,7 +42,7 @@ const trovaNomeColore = (colore) => {
       return 'rosa';
     }
     return luminosita < 0.3 ? 'bordeaux' : 'rosso';
-  } else if (tinta < 45) {
+  } else if (tinta < 38) {
     return luminosita > 0.75 ? 'beige' : 'arancione';
   } else if (tinta < 68) {
     return 'giallo';

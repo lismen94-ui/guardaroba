@@ -28,6 +28,7 @@ const tipiCapo = [
   { id: 'scarpeEleganti', etichetta: 'Scarpe eleganti', genere: 'fp', categoria: 'scarpe', eleganza: 5, calore: 0 },
   { id: 'giaccaJeans', etichetta: 'Giacca di jeans', genere: 'f', categoria: 'giacca', eleganza: 2, calore: 2 },
   { id: 'cardiganLungo', etichetta: 'Cardigan lungo', genere: 'm', categoria: 'giacca', eleganza: 3, calore: 3 },
+  { id: 'giaccaPelle', etichetta: 'Giacca di pelle', genere: 'f', categoria: 'giacca', eleganza: 3, calore: 3 },
   { id: 'bomber', etichetta: 'Bomber', genere: 'm', categoria: 'giacca', eleganza: 2, calore: 3 },
   { id: 'piumino', etichetta: 'Piumino', genere: 'm', categoria: 'giacca', eleganza: 2, calore: 5 },
   { id: 'blazer', etichetta: 'Blazer', genere: 'm', categoria: 'giacca', eleganza: 4, calore: 2 },

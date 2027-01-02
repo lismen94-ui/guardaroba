@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Courgette&family=Gabarito:wght@400;500;700&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="./css/style.css?v=17">
+  <link rel="stylesheet" href="./css/style.css?v=18">
 </head>
 
 <body>
@@ -94,6 +94,7 @@
     <!-- SEZIONE 2: TUTTI I CAPI -->
     <section id="armadio" class="nascosto">
       <p id="messaggio-armadio" class="messaggio" role="status"></p>
+      <div id="filtro-stagione" role="group" aria-label="Quali capi mostrare"></div>
       <div id="lista-capi"></div>
       <div class="bottoni">
         <button type="button" id="bottone-riconosci-tutti">Riconosci i miei capi</button>
@@ -360,6 +361,9 @@
       <label>Vestibilità
         <select id="modifica-vestibilita"></select>
       </label>
+      <label>Stagione
+        <select id="modifica-stagione"></select>
+      </label>
       <label>Descrizione
         <textarea id="modifica-descrizione" rows="3" maxlength="240"></textarea>
       </label>
@@ -383,23 +387,23 @@
 
   <!-- L'ordine conta: ogni file usa le funzioni di quelli sopra.
        Dopo ogni modifica aumenta il numero dopo ?v=, qui e nel link al CSS: così i telefoni prendono i file nuovi -->
-  <script src="./js/dati.js?v=17"></script>
-  <script src="./js/colori.js?v=17"></script>
-  <script src="./js/nomi.js?v=17"></script>
-  <script src="./js/disegni.js?v=17"></script>
-  <script src="./js/gemini.js?v=17"></script>
-  <script src="./js/archivio.js?v=17"></script>
-  <script src="./js/stylist.js?v=17"></script>
-  <script src="./js/armadio.js?v=17"></script>
-  <script src="./js/main.js?v=17"></script>
-  <script src="./js/completi.js?v=17"></script>
-  <script src="./js/riconosci.js?v=17"></script>
-  <script src="./js/shopping.js?v=17"></script>
-  <script src="./js/outfit.js?v=17"></script>
-  <script src="./js/calendario.js?v=17"></script>
-  <script src="./js/riscopri.js?v=17"></script>
-  <script src="./js/valigia.js?v=17"></script>
-  <script src="./js/chiedi.js?v=17"></script>
+  <script src="./js/dati.js?v=18"></script>
+  <script src="./js/colori.js?v=18"></script>
+  <script src="./js/nomi.js?v=18"></script>
+  <script src="./js/disegni.js?v=18"></script>
+  <script src="./js/gemini.js?v=18"></script>
+  <script src="./js/archivio.js?v=18"></script>
+  <script src="./js/stylist.js?v=18"></script>
+  <script src="./js/armadio.js?v=18"></script>
+  <script src="./js/main.js?v=18"></script>
+  <script src="./js/completi.js?v=18"></script>
+  <script src="./js/riconosci.js?v=18"></script>
+  <script src="./js/shopping.js?v=18"></script>
+  <script src="./js/outfit.js?v=18"></script>
+  <script src="./js/calendario.js?v=18"></script>
+  <script src="./js/riscopri.js?v=18"></script>
+  <script src="./js/valigia.js?v=18"></script>
+  <script src="./js/chiedi.js?v=18"></script>
 </body>
 
 </html>

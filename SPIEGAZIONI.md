@@ -141,6 +141,13 @@ Una tuta sono due capi con la stessa scritta in `completo`. Lo stylist con `elen
 - **valigia.js**: una regola fissa e poi i punti. La regola: finché c'è una maglia non ancora usata, non se ne ripete una. Solo tra gli outfit rimasti si guarda quanto pesano le cose da portare.
 - **chiedi.js**: lo stylist prepara un elenco numerato e Google risponde solo con dei numeri. Così l'AI capisce la richiesta, ma le regole di stile restano le nostre.
 
+## Stagioni, pigiami e valigia completa
+
+- `indovinaStagione` guarda solo il tipo. Se nella finestra Modifica scegli tu, `capo.stagione` vince. Il filtro dell'armadio **nasconde**, non cancella.
+- La categoria `riposo` (pigiami e costumi) non entra negli outfit senza nessuna regola in più: `creaClassifica` cerca solo le categorie che conosce.
+- `zoneAccessori` dice dove sta un accessorio. Due insieme vanno bene solo in zone diverse: cintura e collana sì, sciarpa e collana no.
+- `calcolaVoci` prepara la lista "Non dimenticare". Salviamo solo le voci aggiunte e quelle tolte: le altre si ricalcolano a ogni viaggio.
+
 ## Lo stile (style.css e cartella img)
 
 - I colori sono tutti variabili in `:root`: `--principale` è il bordeaux, `--sfondo` la carta. Cambiando quelle cambia l'app.

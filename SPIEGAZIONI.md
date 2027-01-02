@@ -122,6 +122,7 @@ Il capo sotto si chiama `strato`. La tabella `stratiAdatti` dice cosa si può me
 
 - `riconosciCapo` manda l'immagine a Google e chiede una risposta in JSON. Ogni valore viene controllato: l'AI può inventare, noi accettiamo solo quelli previsti.
 - `riconosciTutti` usa `for...of` e non `forEach`, perché dentro c'è `await`: con `forEach` partirebbero tutte le richieste insieme.
+- `modelliRiconoscimento` in `gemini.js` è un elenco: se un modello di Google è sovraccarico (errore 503) si chiede al successivo.
 - L'errore 429 vuol dire "troppe richieste al minuto". `riconosciConPazienza` aspetta e riprova.
 
 ## Lo compro? (shopping.js)

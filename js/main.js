@@ -1121,7 +1121,7 @@ const copiaTesto = async () => {
 
 const apriGemini = async () => {
   if (await copiaTesto()) {
-    messaggioDisegno.textContent = 'Testo copiato. In Gemini aggiungi la foto, incolla il testo e invia. Poi condividi il disegno con Guardaroba.';
+    messaggioDisegno.textContent = 'Testo copiato. In Gemini aggiungi la foto, incolla il testo e invia. Poi condividi il disegno con Lookiamo.';
   }
   // Safari a volte blocca l'apertura automatica: il link resta come alternativa
   linkGemini.classList.remove('nascosto');
@@ -1359,7 +1359,7 @@ const esportaDati = async () => {
     return;
   }
 
-  const nomeFile = `guardaroba-${calcolaOggi()}.json`;
+  const nomeFile = `lookiamo-${calcolaOggi()}.json`;
   const file = new File([JSON.stringify(await preparaCopia())], nomeFile, { type: 'application/json' });
 
   if (verificaIphone() && navigator.canShare && navigator.canShare({ files: [file] })) {

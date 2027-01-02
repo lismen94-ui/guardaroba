@@ -27,7 +27,7 @@ const stampaPersona = () => {
   bottonePersona.setAttribute('aria-label', `Armadio di ${persona.nome}. Cambia persona`);
   // Con una persona sola non c'è bisogno di dire di chi è
   const daDire = persone.elenco.length > 1;
-  diChi.textContent = daDire ? ` di ${persona.nome}` : '';
+  diChi.textContent = daDire ? ` con ${persona.nome}` : '';
   diChi.parentElement.classList.toggle('con-nome', daDire);
 
   impostaRegole(persona.tipo); // dati.js

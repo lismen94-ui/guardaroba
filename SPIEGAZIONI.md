@@ -95,6 +95,17 @@ Se aggiungi un nuovo tipo di pantalone o gonna in `dati.js`, dagli anche una rig
 
 "Non mi piace" chiede cosa non va e boccia quella coppia per sempre, per esempio quelle scarpe con quel pantalone.
 
+## Vestiti, borse e accessori
+
+Un **vestito** prende il posto della parte sopra e il pantalone diventa `null`. Per questo `stylist.js` usa `trovaSotto`: restituisce il pantalone, oppure il vestito se il pantalone non c'è.
+
+**Borsa e accessorio** non entrano nelle combinazioni: si scelgono alla fine con `completaOutfit`. Provare ogni borsa con ogni outfit moltiplicherebbe i calcoli per niente.
+
+## Cambiare un solo capo
+
+`creaPalco` riceve una **funzione** come secondo parametro e la chiama quando si tocca un pezzo. È lo stesso meccanismo di `addEventListener`: la funzione si passa senza tonde.
+`apriCambio` prova ogni alternativa nell'outfit e la divide in due gruppi: quelle che rispettano le regole e quelle no.
+
 ## Prova tu
 
 1. **Facile:** in `style.css` cambia `--palco` e guarda cosa succede.

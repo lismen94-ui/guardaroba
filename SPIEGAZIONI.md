@@ -118,6 +118,10 @@ Il capo sotto si chiama `strato`. La tabella `stratiAdatti` dice cosa si può me
 
 `modelliPerTipo` in `dati.js` dice quali modelli ha ogni tipo. `regoleModelli` in `stylist.js` dice cosa ci sta bene. Se un capo non ha il modello, `verificaModello` restituisce sempre `true`: così i capi vecchi si abbinano come prima.
 
+## I completi (completi.js)
+
+Una tuta sono due capi con la stessa scritta in `completo`. Lo stylist con `elencaDaConfrontare` la conta come un pezzo solo, così due rosa insieme non sembrano troppo colore. `undefined` e `''` qui vogliono dire cose diverse: "ancora da decidere" e "la persona ha detto di no".
+
 ## Il riconoscimento (riconosci.js)
 
 - `riconosciCapo` manda l'immagine a Google e chiede una risposta in JSON. Ogni valore viene controllato: l'AI può inventare, noi accettiamo solo quelli previsti.

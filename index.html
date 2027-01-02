@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Courgette&family=Gabarito:wght@400;500;700&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="./css/style.css?v=15">
+  <link rel="stylesheet" href="./css/style.css?v=16">
 </head>
 
 <body>
@@ -37,6 +37,9 @@
     <button class="bottone-menu" data-sezione="aggiungi">
       <svg viewBox="0 0 48 40" aria-hidden="true"><path d="M24 7v26M11 20h26"/></svg>
       Aggiungi</button>
+    <button class="bottone-menu" data-sezione="idee">
+      <svg viewBox="0 0 48 40" aria-hidden="true"><path d="M23 35C14 26 8 20 11 12c3-6 10-6 13 1 3-8 11-9 14-3 2 7-6 15-15 25z"/></svg>
+      Outfit</button>
     <button class="bottone-menu" data-sezione="shopping">
       <svg viewBox="0 0 48 40" aria-hidden="true"><path d="M12 13h24l2.500 22h-29zM18 17v-6a6 6 0 0 1 12 0v6"/></svg>
       Shopping</button>
@@ -55,6 +58,12 @@
 
     <!-- SEZIONE 1: L'OUTFIT DEL GIORNO -->
     <section id="oggi">
+      <form id="form-chiedi">
+        <label for="domanda" class="solo-lettori">Chiedi un outfit</label>
+        <input type="text" id="domanda" maxlength="160" placeholder="Es. stasera pizza, fa freddo" enterkeyhint="send" autocomplete="off">
+        <button type="submit" id="bottone-chiedi">Chiedi</button>
+      </form>
+      <div id="promemoria-oggi"></div>
       <details>
         <summary id="riassunto-scelte"></summary>
         <form id="form-outfit">
@@ -213,6 +222,19 @@
       </form>
     </section>
 
+    <!-- SEZIONE 5: I TUOI OUTFIT -->
+    <section id="idee" class="nascosto">
+      <div id="menu-idee" role="group" aria-label="Scegli cosa vedere">
+        <button type="button" class="filtro" data-idea="preferiti">Preferiti</button>
+        <button type="button" class="filtro" data-idea="crea">Crea</button>
+        <button type="button" class="filtro" data-idea="calendario">Calendario</button>
+        <button type="button" class="filtro" data-idea="riscopri">Riscopri</button>
+        <button type="button" class="filtro" data-idea="valigia">Valigia</button>
+      </div>
+      <p id="messaggio-idee" class="messaggio" role="status"></p>
+      <div id="contenuto-idee"></div>
+    </section>
+
     <!-- SEZIONE 4: LO COMPRO? -->
     <section id="shopping" class="nascosto">
       <div id="pagina-shopping" class="pagina">
@@ -253,10 +275,25 @@
         </div>
         <div id="pensati"></div>
       </div>
+      <div class="pagina">
+        <h2>Cosa mi manca?</h2>
+        <p>Provo dei capi che non hai e ti dico quali ti aprirebbero più outfit.</p>
+        <div class="bottoni"><button type="button" id="bottone-manca">Dimmelo</button></div>
+        <div id="elenco-manca" role="status"></div>
+      </div>
       <div id="risposta-prova" class="nascosto"></div>
     </section>
 
   </main>
+
+  <!-- FINESTRA: UN OUTFIT DA VICINO -->
+  <dialog id="finestra-outfit" aria-labelledby="titolo-outfit">
+    <div class="testa-finestra">
+      <h2 id="titolo-outfit"></h2>
+      <button type="button" id="chiudi-outfit">Chiudi</button>
+    </div>
+    <div id="dentro-outfit"></div>
+  </dialog>
 
   <!-- FINESTRA: LA CHIAVE DI GOOGLE -->
   <dialog id="finestra-chiave" aria-labelledby="titolo-chiave">
@@ -346,18 +383,23 @@
 
   <!-- L'ordine conta: ogni file usa le funzioni di quelli sopra.
        Dopo ogni modifica aumenta il numero dopo ?v=, qui e nel link al CSS: così i telefoni prendono i file nuovi -->
-  <script src="./js/dati.js?v=15"></script>
-  <script src="./js/colori.js?v=15"></script>
-  <script src="./js/nomi.js?v=15"></script>
-  <script src="./js/disegni.js?v=15"></script>
-  <script src="./js/gemini.js?v=15"></script>
-  <script src="./js/archivio.js?v=15"></script>
-  <script src="./js/stylist.js?v=15"></script>
-  <script src="./js/armadio.js?v=15"></script>
-  <script src="./js/main.js?v=15"></script>
-  <script src="./js/completi.js?v=15"></script>
-  <script src="./js/riconosci.js?v=15"></script>
-  <script src="./js/shopping.js?v=15"></script>
+  <script src="./js/dati.js?v=16"></script>
+  <script src="./js/colori.js?v=16"></script>
+  <script src="./js/nomi.js?v=16"></script>
+  <script src="./js/disegni.js?v=16"></script>
+  <script src="./js/gemini.js?v=16"></script>
+  <script src="./js/archivio.js?v=16"></script>
+  <script src="./js/stylist.js?v=16"></script>
+  <script src="./js/armadio.js?v=16"></script>
+  <script src="./js/main.js?v=16"></script>
+  <script src="./js/completi.js?v=16"></script>
+  <script src="./js/riconosci.js?v=16"></script>
+  <script src="./js/shopping.js?v=16"></script>
+  <script src="./js/outfit.js?v=16"></script>
+  <script src="./js/calendario.js?v=16"></script>
+  <script src="./js/riscopri.js?v=16"></script>
+  <script src="./js/valigia.js?v=16"></script>
+  <script src="./js/chiedi.js?v=16"></script>
 </body>
 
 </html>

@@ -133,6 +133,14 @@ Una tuta sono due capi con la stessa scritta in `completo`. Lo stylist con `elen
 
 `trovaAbbinamenti` mette il capo in prova in una **copia** dell'armadio e chiede gli outfit allo stylist di sempre: nessuna regola nuova. Lo stesso outfit con giacche diverse si conta una volta sola, altrimenti il numero sarebbe gonfiato.
 
+## La pagina Outfit e le altre novità
+
+- **outfit.js**: un outfit salvato è un oggetto con gli **id** dei capi (`comprimiOutfit`), non una copia dei capi. Se cambi un disegno, cambia anche nei preferiti. `ricostruisciOutfit` fa il contrario.
+- **calendario.js**: i giorni passati stanno in `storico`, quelli futuri in `piani`, un oggetto con la data come chiave.
+- **riscopri.js**: `contaUso` conta quante volte hai messo ogni capo. `trovaMancanze` prova 24 capi inventati con le stesse funzioni di "Lo compro?".
+- **valigia.js**: è un algoritmo *goloso*: ogni giorno prende la scelta migliore in quel momento, dove un capo nuovo da portare costa punti.
+- **chiedi.js**: lo stylist prepara un elenco numerato e Google risponde solo con dei numeri. Così l'AI capisce la richiesta, ma le regole di stile restano le nostre.
+
 ## Lo stile (style.css e cartella img)
 
 - I colori sono tutti variabili in `:root`: `--principale` è il bordeaux, `--sfondo` la carta. Cambiando quelle cambia l'app.

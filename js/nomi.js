@@ -57,7 +57,7 @@ const trovaNomeColore = (colore) => {
 };
 
 /*
-  creaNome: unisce tipo, colore e fantasia
+  creaNome: unisce tipo, modello, colore e fantasia
 
   STEPS
   1 - Il multicolore non ha un colore solo: basta dirlo
@@ -67,8 +67,13 @@ const trovaNomeColore = (colore) => {
 */
 const creaNome = (capo) => {
   const tipo = trovaTipo(capo.tipo);
+  const modello = trovaModelli(capo.tipo).find((elemento) => elemento.id === capo.modello);
+  let inizio = tipo.nome || tipo.etichetta;
+  if (modello && modello.nome !== '') {
+    inizio = `${inizio} ${modello.nome}`;
+  }
   if (capo.fantasia === 'multicolore') {
-    return tipo.etichetta + ' multicolore';
+    return inizio + ' multicolore';
   }
 
   let colore = trovaNomeColore(capo.colore);
@@ -78,7 +83,7 @@ const creaNome = (capo) => {
     colore = formeColori[colore][tipo.genere];
   }
 
-  let nome = `${tipo.etichetta} ${colore}`;
+  let nome = `${inizio} ${colore}`;
   if (capo.fantasia === 'righe') {
     nome = nome + ' a righe';
   } else if (capo.fantasia === 'quadri') {

@@ -40,13 +40,16 @@ const selectTipo = document.getElementById('tipo-capo');
 const inputColore = document.getElementById('colore-capo');
 const selectFantasia = document.getElementById('fantasia-capo');
 const selectVestibilita = document.getElementById('vestibilita-capo');
+const selectModello = document.getElementById('modello-capo');
+const inputDescrizione = document.getElementById('descrizione-capo');
 const bottoniMetodo = document.querySelectorAll('.bottone-metodo');
 const inputFotoCondividere = document.getElementById('foto-da-condividere');
 const bottoneCondividi = document.getElementById('bottone-condividi');
 const senzaChiave = document.getElementById('senza-chiave');
 const conChiave = document.getElementById('con-chiave');
 const inputChiave = document.getElementById('chiave');
-const bottoneSalvaChiave = document.getElementById('bottone-salva-chiave');
+const finestraChiave = document.getElementById('finestra-chiave');
+const messaggioChiave = document.getElementById('messaggio-chiave');
 const bottoneTogliChiave = document.getElementById('bottone-togli-chiave');
 const inputFotoScatta = document.getElementById('foto-scatta');
 const inputFotoGalleria = document.getElementById('foto-galleria');
@@ -71,6 +74,8 @@ const modificaNome = document.getElementById('modifica-nome');
 const modificaColore = document.getElementById('modifica-colore');
 const modificaFantasia = document.getElementById('modifica-fantasia');
 const modificaVestibilita = document.getElementById('modifica-vestibilita');
+const modificaModello = document.getElementById('modifica-modello');
+const modificaDescrizione = document.getElementById('modifica-descrizione');
 const messaggioModifica = document.getElementById('messaggio-modifica');
 const bottoneSalvaModifica = formModifica.querySelector('button[type="submit"]');
 
@@ -225,6 +230,19 @@ const riempiMenuTipi = (select) => {
   });
 };
 
+/*
+  aggiornaMenuModelli: mostra solo i modelli adatti al tipo scelto.
+  Per le scarpe o le maglie il campo sparisce.
+*/
+const aggiornaMenuModelli = (selectDeiModelli, idTipo, modelloScelto = '') => {
+  const modelli = trovaModelli(idTipo);
+  selectDeiModelli.innerHTML = '';
+  aggiungiOpzione(selectDeiModelli, '', 'Non lo so');
+  modelli.forEach((modello) => aggiungiOpzione(selectDeiModelli, modello.id, modello.etichetta));
+  selectDeiModelli.value = modelli.some((modello) => modello.id === modelloScelto) ? modelloScelto : '';
+  selectDeiModelli.parentElement.classList.toggle('nascosto', modelli.length === 0);
+};
+
 // # Modifica di un capo
 
 const apriModifica = (capo) => {
@@ -239,6 +257,8 @@ const apriModifica = (capo) => {
   modificaColore.value = capo.colore;
   modificaFantasia.value = capo.fantasia;
   modificaVestibilita.value = capo.vestibilita || 'regolare';
+  aggiornaMenuModelli(modificaModello, capo.tipo, capo.modello);
+  modificaDescrizione.value = capo.descrizione || '';
   messaggioModifica.textContent = '';
   ricordaNomeAutomatico();
   finestraModifica.showModal();
@@ -252,6 +272,8 @@ const leggiFormModifica = () => {
     colore: modificaColore.value,
     fantasia: modificaFantasia.value,
     vestibilita: modificaVestibilita.value,
+    modello: modificaModello.value,
+    descrizione: modificaDescrizione.value.trim(),
     disegno: disegnoModificato
   };
 };
@@ -446,6 +468,10 @@ const creaPalco = (capi, alTocco, strato) => {
     // Le gonne sono più corte: nel CSS hanno misure loro
     if (capo.tipo === 'gonna' || capo.tipo === 'gonnaElegante') {
       pezzo.classList.add('gonna');
+    }
+    // Una foto ha ancora il suo sfondo: la mostriamo come una foto stampata
+    if (capo.disegno.startsWith('data:image/jpeg')) {
+      pezzo.classList.add('foto');
     }
     pezzo.append(creaImmagine(capo));
     palco.append(pezzo);
@@ -888,6 +914,8 @@ const leggiFormCapo = () => {
     colore: inputColore.value,
     fantasia: selectFantasia.value,
     vestibilita: selectVestibilita.value,
+    modello: selectModello.value,
+    descrizione: inputDescrizione.value.trim(),
     disegno: disegnoPronto
   };
 };
@@ -960,7 +988,9 @@ const mostraDisegno = (file) => {
     }
     aggiornaNome();
     messaggioDisegno.textContent = 'Ecco il capo ritagliato.';
-    if (selectTipo.value === '') {
+    if (!riconosciuto && leggiChiave() !== '') {
+      riconosciDisegno(); // riconosci.js
+    } else if (selectTipo.value === '') {
       messaggioDisegno.textContent = 'Ecco il capo ritagliato. Ora scegli qui sotto che capo è.';
     }
     riquadroRisultato.scrollIntoView({ behavior: 'smooth' }); // il disegno è sotto le istruzioni: portiamolo in vista
@@ -1062,19 +1092,26 @@ const condividiFoto = async () => {
 const aggiornaChiave = () => {
   const haChiave = leggiChiave() !== '';
   senzaChiave.classList.toggle('nascosto', haChiave);
+  document.querySelectorAll('.serve-chiave').forEach((avviso) => avviso.classList.toggle('nascosto', haChiave));
   conChiave.classList.toggle('nascosto', !haChiave);
 };
 
-const gestisciSalvaChiave = () => {
+const apriChiave = () => {
+  messaggioChiave.textContent = '';
+  finestraChiave.showModal();
+};
+
+const gestisciSalvaChiave = (evento) => {
+  evento.preventDefault();
   const chiave = inputChiave.value.trim();
   if (chiave === '') {
-    messaggioDisegno.textContent = 'Incolla prima la chiave.';
+    messaggioChiave.textContent = 'Incolla prima la chiave.';
     return;
   }
   if (salvaChiave(chiave)) {
-    messaggioDisegno.textContent = 'Chiave salvata su questo telefono. Ora puoi scattare.';
+    finestraChiave.close();
   } else {
-    messaggioDisegno.textContent = 'Non sono riuscito a salvare la chiave.';
+    messaggioChiave.textContent = 'Non sono riuscito a salvare la chiave.';
   }
   inputChiave.value = '';
   aggiornaChiave();
@@ -1110,6 +1147,8 @@ const creaDisegnoAutomatico = async () => {
       riconosciuto = await riconosciCapo(fotoTesto, chiave);
       selectTipo.value = riconosciuto.tipo;
       selectVestibilita.value = riconosciuto.vestibilita;
+      aggiornaMenuModelli(selectModello, riconosciuto.tipo, riconosciuto.modello);
+      inputDescrizione.value = riconosciuto.descrizione;
     }
 
     messaggioDisegno.textContent = `Capo: ${trovaTipo(riconosciuto.tipo).etichetta}. Sto creando il disegno, può volerci fino a un minuto...`;
@@ -1173,6 +1212,7 @@ const aggiungiCapo = async (evento) => {
   }
 
   formCapo.reset();
+  aggiornaMenuModelli(selectModello, '');
   svuotaAnteprima();
   ultimaFoto = null;
   riconosciuto = null;
@@ -1263,6 +1303,7 @@ const importaDati = async () => {
       }
       proponiOutfit();
       aggiornaPromemoria();
+      stampaPensati();
     }
   } catch (errore) {
     messaggioArmadio.textContent = 'Questo file non è una copia valida del guardaroba.';
@@ -1284,7 +1325,8 @@ listaOutfit.addEventListener('scroll', aggiornaFrecce);
 bottoneMeteo.addEventListener('click', usaMeteo);
 formModifica.addEventListener('submit', salvaModifica);
 modificaFile.addEventListener('change', cambiaDisegno);
-[modificaTipo, modificaColore, modificaFantasia].forEach((campo) => campo.addEventListener('change', aggiornaNomeModifica));
+modificaTipo.addEventListener('change', () => aggiornaMenuModelli(modificaModello, modificaTipo.value, modificaModello.value));
+[modificaTipo, modificaColore, modificaFantasia, modificaModello].forEach((campo) => campo.addEventListener('change', aggiornaNomeModifica));
 document.getElementById('chiudi-modifica').addEventListener('click', () => finestraModifica.close());
 document.getElementById('abbina-capo').addEventListener('click', () => abbinaCapo(capoInModifica));
 document.getElementById('elimina-capo').addEventListener('click', () => eliminaCapo(capoInModifica));
@@ -1304,11 +1346,14 @@ inputDisegno.addEventListener('change', () => {
 });
 // Se si cancella il nome, l'app torna a scriverlo da sola
 inputNome.addEventListener('input', () => { nomeScritto = inputNome.value.trim() !== ''; });
-[selectTipo, inputColore, selectFantasia].forEach((campo) => campo.addEventListener('change', aggiornaNome));
+selectTipo.addEventListener('change', () => aggiornaMenuModelli(selectModello, selectTipo.value, selectModello.value));
+[selectTipo, inputColore, selectFantasia, selectModello].forEach((campo) => campo.addEventListener('change', aggiornaNome));
 bottoneCopia.addEventListener('click', apriGemini);
 inputFotoCondividere.addEventListener('change', preparaCondivisione);
 bottoneCondividi.addEventListener('click', condividiFoto);
-bottoneSalvaChiave.addEventListener('click', gestisciSalvaChiave);
+document.getElementById('form-chiave').addEventListener('submit', gestisciSalvaChiave);
+document.getElementById('chiudi-chiave').addEventListener('click', () => finestraChiave.close());
+document.querySelectorAll('.collega-chiave').forEach((bottone) => bottone.addEventListener('click', apriChiave));
 bottoneTogliChiave.addEventListener('click', gestisciTogliChiave);
 inputFotoScatta.addEventListener('change', leggiFotoAutomatica);
 inputFotoGalleria.addEventListener('change', leggiFotoAutomatica);
@@ -1325,6 +1370,7 @@ riempiMenuTipi(selectTipo);
 riempiMenuTipi(modificaTipo);
 modificaFantasia.innerHTML = selectFantasia.innerHTML;
 modificaVestibilita.innerHTML = selectVestibilita.innerHTML;
+aggiornaMenuModelli(selectModello, '');
 
 /*
   avviaApp
@@ -1343,6 +1389,7 @@ const avviaApp = async () => {
     stampaArmadio();
     proponiOutfit();
     aggiornaPromemoria();
+    stampaPensati(); // shopping.js
   } catch (errore) {
     console.warn('Armadio non leggibile.', errore);
     messaggioOggi.textContent = 'Non riesco ad aprire l\'armadio. Chiudi e riapri l\'app. Se usi la navigazione in incognito, esci: lì non si può salvare.';
@@ -1350,4 +1397,5 @@ const avviaApp = async () => {
   }
   riceviDisegnoCondiviso();
 };
-avviaApp();
+// Parte quando tutti i file sono stati letti: usa anche funzioni di riconosci.js e shopping.js
+window.addEventListener('DOMContentLoaded', avviaApp);

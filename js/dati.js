@@ -5,6 +5,7 @@
 // eleganza: da 1 (sportivo) a 5 (elegante). calore: da 0 (fresco) a 5 (caldissimo).
 const tipiCapo = [
   { id: 'tshirt', etichetta: 'T-shirt', genere: 'f', categoria: 'sopra', eleganza: 2, calore: 1 },
+  { id: 'top', etichetta: 'Top o canotta', nome: 'Top', genere: 'm', categoria: 'sopra', eleganza: 3, calore: 0 },
   { id: 'polo', etichetta: 'Polo', genere: 'f', categoria: 'sopra', eleganza: 3, calore: 1 },
   { id: 'camicia', etichetta: 'Camicia', genere: 'f', categoria: 'sopra', eleganza: 4, calore: 1 },
   { id: 'maglione', etichetta: 'Maglione', genere: 'm', categoria: 'sopra', eleganza: 3, calore: 3 },
@@ -34,6 +35,9 @@ const tipiCapo = [
   { id: 'giaccaJeans', etichetta: 'Giacca di jeans', genere: 'f', categoria: 'giacca', eleganza: 2, calore: 2 },
   { id: 'cardiganLungo', etichetta: 'Cardigan lungo', genere: 'm', categoria: 'giacca', eleganza: 3, calore: 3 },
   { id: 'giaccaPelle', etichetta: 'Giacca di pelle', genere: 'f', categoria: 'giacca', eleganza: 3, calore: 3 },
+  { id: 'giubbino', etichetta: 'Giubbino', genere: 'm', categoria: 'giacca', eleganza: 2, calore: 3 },
+  { id: 'gilet', etichetta: 'Gilet', genere: 'm', categoria: 'giacca', eleganza: 3, calore: 2 },
+  { id: 'trench', etichetta: 'Trench', genere: 'm', categoria: 'giacca', eleganza: 4, calore: 3 },
   { id: 'bomber', etichetta: 'Bomber', genere: 'm', categoria: 'giacca', eleganza: 2, calore: 3 },
   { id: 'piumino', etichetta: 'Piumino', genere: 'm', categoria: 'giacca', eleganza: 2, calore: 5 },
   { id: 'blazer', etichetta: 'Blazer', genere: 'm', categoria: 'giacca', eleganza: 4, calore: 2 },
@@ -66,7 +70,37 @@ const categorie = [
   { id: 'accessorio', etichetta: 'Accessori', singolare: 'l\'accessorio' }
 ];
 
+// # I modelli: lo stesso pantalone cambia molto se è skinny o palazzo
+// nome: come si scrive nel nome del capo. Vuoto = non serve dirlo
+const modelliPantalone = [
+  { id: 'skinny', etichetta: 'Skinny, aderente fino alla caviglia', nome: 'skinny' },
+  { id: 'dritto', etichetta: 'Dritto', nome: '' },
+  { id: 'morbido', etichetta: 'Morbido (mom, boyfriend, a sigaretta larga)', nome: '' },
+  { id: 'zampa', etichetta: 'A zampa', nome: 'a zampa' },
+  { id: 'palazzo', etichetta: 'Palazzo, largo fino in fondo', nome: 'palazzo' },
+  { id: 'cargo', etichetta: 'Cargo, con le tasche sulle gambe', nome: 'cargo' }
+];
+const modelliLunghezza = [
+  { id: 'mini', etichetta: 'Mini, sopra il ginocchio', nome: 'mini' },
+  { id: 'midi', etichetta: 'Midi, tra ginocchio e polpaccio', nome: 'midi' },
+  { id: 'lunga', etichetta: 'Alla caviglia', nome: '' }
+];
+const modelliPerTipo = {
+  jeans: modelliPantalone,
+  chino: modelliPantalone,
+  pantaloneElegante: modelliPantalone,
+  pantaloneSportivo: modelliPantalone,
+  tutaIntera: modelliPantalone,
+  gonna: modelliLunghezza,
+  gonnaElegante: modelliLunghezza,
+  vestito: modelliLunghezza,
+  vestitoElegante: modelliLunghezza
+};
+
 // # Le funzioni sui dati
+
+// I modelli possibili per un tipo. Un elenco vuoto vuol dire che non ne ha
+const trovaModelli = (idTipo) => modelliPerTipo[idTipo] || [];
 
 // Un oggetto con tutti i tipi, per trovarli subito senza scorrere ogni volta l'array
 const tipiPerId = {};

@@ -26,9 +26,9 @@ const scarpeAdatte = {
 
 // Per i pantaloni e le gonne più esigenti, le parti sopra ammesse
 const sopraAdatti = {
-  pantaloneElegante: ['camicia', 'polo', 'maglione', 'dolcevita', 'cardigan'],
-  gonnaElegante: ['camicia', 'maglione', 'dolcevita', 'cardigan', 'tshirt'],
-  pantaloneSportivo: ['felpa', 'giaccaTuta', 'tshirt']
+  pantaloneElegante: ['camicia', 'top', 'polo', 'maglione', 'dolcevita', 'cardigan'],
+  gonnaElegante: ['camicia', 'top', 'maglione', 'dolcevita', 'cardigan', 'tshirt'],
+  pantaloneSportivo: ['felpa', 'giaccaTuta', 'tshirt', 'top']
 };
 
 // Per le parti sopra sportive, le scarpe ammesse: niente tacchi sotto una felpa
@@ -40,8 +40,27 @@ const scarpeConSportivi = {
 // Gli strati: sotto un maglione o un cardigan, cosa si può mettere
 const stratiAdatti = {
   maglione: ['camicia'],
-  cardigan: ['camicia', 'tshirt', 'dolcevita'],
+  cardigan: ['camicia', 'tshirt', 'top', 'dolcevita'],
   felpa: ['camicia']
+};
+
+/*
+  Il modello del pantalone o la lunghezza della gonna.
+  scarpe: le uniche ammesse (se manca, vanno tutte quelle del tipo).
+  sopraVietati: i tipi che non ci stanno. sopraAmpio: false = sopra serve qualcosa di asciutto.
+  scarpeInPiu: ammesse anche se la tabella del tipo non le prevede.
+  scarpeMigliori: danno punti in più, con il motivo da mostrare.
+*/
+const regoleModelli = {
+  skinny: { sopraAmpio: true, scarpeMigliori: ['stivali', 'stivaletti', 'tacchi'], motivo: 'Gamba skinny e scarpa che la segue: linea pulita.' },
+  dritto: { sopraAmpio: true, scarpeMigliori: [], motivo: '' },
+  morbido: { sopraAmpio: true, scarpeMigliori: ['sneakers', 'mocassini'], motivo: 'Pantalone morbido e scarpa bassa: comodo ma curato.' },
+  zampa: { sopraAmpio: false, sopraVietati: ['felpa', 'giaccaTuta'], scarpe: ['tacchi', 'stivaletti', 'sneakers', 'sandali', 'scarpeEleganti'], scarpeMigliori: ['tacchi', 'stivaletti'], motivo: 'La zampa cade bene sul tacco: la gamba si allunga.' },
+  palazzo: { sopraAmpio: false, sopraVietati: ['felpa', 'giaccaTuta'], scarpe: ['tacchi', 'ballerine', 'sneakers', 'sandali', 'mocassini', 'scarpeEleganti'], scarpeMigliori: ['tacchi', 'ballerine'], motivo: 'Palazzo sotto e scarpa leggera: volumi in equilibrio.' },
+  cargo: { sopraAmpio: true, sopraVietati: ['polo'], scarpe: ['sneakers', 'anfibi'], scarpeInPiu: ['anfibi'], scarpeMigliori: ['anfibi', 'sneakers'], motivo: 'Cargo con scarpe sportive: stesso carattere.' },
+  mini: { sopraAmpio: true, scarpeMigliori: ['stivali', 'anfibi', 'stivaletti'], motivo: 'Gonna corta e scarpa alta: si bilanciano.' },
+  midi: { sopraAmpio: false, scarpeMigliori: ['stivali', 'tacchi', 'anfibi'], motivo: 'Lunghezza midi e scarpa decisa: la gamba non si accorcia.' },
+  lunga: { sopraAmpio: false, scarpeMigliori: ['sandali', 'sneakers', 'stivaletti'], motivo: 'Lungo sotto, semplice sopra: funziona.' }
 };
 
 // # Funzioni di supporto
@@ -97,7 +116,9 @@ const trovaFamigliaDiFondo = (capo) => trovaFamiglia({ tipo: capo.tipo, colore: 
 */
 const verificaScarpe = (outfit) => {
   const sotto = trovaSotto(outfit);
-  if (!scarpeAdatte[sotto.tipo].includes(outfit.scarpe.tipo)) {
+  const regole = regoleModelli[sotto.modello] || {};
+  const ammesse = [...scarpeAdatte[sotto.tipo], ...(regole.scarpeInPiu || [])];
+  if (!ammesse.includes(outfit.scarpe.tipo)) {
     return false;
   }
 
@@ -181,10 +202,29 @@ const valutaStrato = (strato, sopra, temperatura) => {
 };
 
 /*
+  verificaModello: il modello va d'accordo con il resto?
+  Se il modello non è stato scritto, va sempre bene.
+*/
+const verificaModello = (outfit) => {
+  const regole = regoleModelli[trovaSotto(outfit).modello];
+  if (!regole) {
+    return true;
+  }
+  if (regole.scarpe && !regole.scarpe.includes(outfit.scarpe.tipo)) {
+    return false;
+  }
+  if (!outfit.pantalone) {
+    return true; // un vestito non ha una parte sopra da controllare
+  }
+  const sopraVietato = (regole.sopraVietati || []).includes(outfit.sopra.tipo);
+  return !sopraVietato && (regole.sopraAmpio || outfit.sopra.vestibilita !== 'ampia');
+};
+
+/*
   STEPS
   1 - Eleganza: niente felpa con le scarpe eleganti
   2 - Fantasie: al massimo una
-  3 - Colori accesi e scarpe: vedi verificaAccesi e verificaScarpe
+  3 - Colori accesi, scarpe e modello: vedi verificaAccesi, verificaScarpe e verificaModello
   4 - Jeans su jeans: solo se uno è molto più chiaro
   5 - Parte sopra: adatta al pantalone o alla gonna
   6 - Strati: niente blazer o cardigan sopra capi già spessi, e vedi valutaStrato
@@ -203,7 +243,7 @@ const verificaOutfit = (outfit, temperatura) => {
     return false;
   }
 
-  if (!verificaAccesi(capi) || !verificaScarpe(outfit)) {
+  if (!verificaAccesi(capi) || !verificaScarpe(outfit) || !verificaModello(outfit)) {
     return false;
   }
 
@@ -339,6 +379,14 @@ const controllaVestibilita = (outfit) => {
   return creaEsito(0);
 };
 
+const controllaModello = (outfit) => {
+  const regole = regoleModelli[trovaSotto(outfit).modello];
+  if (regole && regole.scarpeMigliori.includes(outfit.scarpe.tipo)) {
+    return creaEsito(7, regole.motivo);
+  }
+  return creaEsito(0);
+};
+
 const controllaStrato = (outfit, temperatura) => {
   const punti = outfit.strato ? valutaStrato(outfit.strato, outfit.sopra, temperatura) : null;
   if (punti === null) {
@@ -373,7 +421,7 @@ const controllaTemperatura = (outfit, temperatura) => {
 
   let punti = Math.abs(caloreIdeale - calore) * -6;
   // Maniche corte col freddo: meglio altro, anche sotto il cappotto
-  if (temperatura < 10 && ['tshirt', 'polo'].includes(outfit.sopra.tipo)) {
+  if (temperatura < 10 && ['tshirt', 'polo', 'top'].includes(outfit.sopra.tipo)) {
     punti = punti - 12;
   }
   return creaEsito(punti);
@@ -475,6 +523,7 @@ const valutaOutfit = (outfit, scelte, dati) => {
     controllaVestibilita(outfit),
     controllaStrato(outfit, scelte.temperatura),
     controllaFantasia(outfit),
+    controllaModello(outfit),
     controllaOccasione(outfit, scelte.occasione),
     controllaTemperatura(outfit, scelte.temperatura),
     controllaVoti(outfit, dati.voti),

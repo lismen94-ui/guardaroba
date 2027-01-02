@@ -1,5 +1,5 @@
-// Gemini: chiede a Google di riconoscere un capo e di farne il disegno.
-// Si usa solo nel metodo automatico, con la chiave della persona.
+// Gemini: chiede a Google di riconoscere un capo e di farne il disegno, con la chiave della persona.
+// Riconoscere è compreso nell'uso gratuito di Google, i disegni invece si pagano.
 
 const indirizzoGemini = 'https://generativelanguage.googleapis.com/v1beta/interactions';
 const modelloDisegno = 'gemini-nano-banana-2.1';
@@ -11,23 +11,33 @@ const modelloRiconoscimento = 'gemini-3.8-flash';
   riduciFoto: rimpicciolisce la foto e la trasforma in testo (base64)
   Una foto del telefono pesa molti MB: così parte più in fretta.
 */
-const riduciFoto = async (foto) => {
+const riduciFoto = async (foto, latoMassimo = 1280) => {
   let immagine;
   try {
     immagine = await createImageBitmap(foto);
   } catch (errore) {
     throw new Error('Non riesco ad aprire questa foto: prova con un JPG o un PNG.');
   }
-  const scala = Math.min(1, 1280 / Math.max(immagine.width, immagine.height));
+  const scala = Math.min(1, latoMassimo / Math.max(immagine.width, immagine.height));
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(immagine.width * scala);
   canvas.height = Math.round(immagine.height * scala);
-  canvas.getContext('2d').drawImage(immagine, 0, 0, canvas.width, canvas.height);
+  const contesto = canvas.getContext('2d');
+  contesto.fillStyle = '#ffffff'; // i disegni sono trasparenti: in JPG il vuoto diventerebbe nero
+  contesto.fillRect(0, 0, canvas.width, canvas.height);
+  contesto.drawImage(immagine, 0, 0, canvas.width, canvas.height);
   return canvas.toDataURL('image/jpeg', 0.9).split(',')[1];
 };
 
 // Da un codice di errore a una frase che dice cosa fare
-const spiegaErrore = (codice) => {
+const spiegaErrore = (codice, modello) => {
+  const soloRiconoscimento = modello === modelloRiconoscimento;
+  if (soloRiconoscimento && [400, 401, 403].includes(codice)) {
+    return 'Google non accetta la chiave. Controlla di averla copiata tutta.';
+  }
+  if (soloRiconoscimento && codice === 429) {
+    return 'Per ora hai finito i riconoscimenti gratuiti di Google. Riprova tra un minuto, o domani.';
+  }
   if (codice === 400 || codice === 401 || codice === 403) {
     return 'Google non accetta la chiave o la richiesta. Controlla di averla copiata tutta e che il pagamento sia attivo in AI Studio.';
   }
@@ -94,7 +104,9 @@ const inviaAGoogle = async (modello, fotoTesto, testo, chiave) => {
   }
 
   if (!risposta.ok) {
-    throw new Error(spiegaErrore(risposta.status));
+    const problema = new Error(spiegaErrore(risposta.status, modello));
+    problema.codice = risposta.status;
+    throw problema;
   }
   return risposta.json();
 };
@@ -102,10 +114,14 @@ const inviaAGoogle = async (modello, fotoTesto, testo, chiave) => {
 // Il testo della domanda: l'elenco dei tipi viene da dati.js, così è sempre aggiornato
 const creaDomandaRiconoscimento = () => {
   const elencoTipi = tipiCapo.map((tipo) => `${tipo.id} (${tipo.etichetta})`).join(', ');
+  const elencaModelli = (modelli) => modelli.map((modello) => `${modello.id} (${modello.etichetta})`).join(', ');
   return `Guarda il capo di abbigliamento nella foto. Rispondi solo con un oggetto JSON, senza altro testo, con queste chiavi:
-"tipo": uno di questi codici: ${elencoTipi}. Se nella foto non c'è un capo di abbigliamento scrivi "nessuno".
+"tipo": uno di questi codici: ${elencoTipi}. Se nella foto non c'è un capo di abbigliamento scrivi "nessuno". Se ce n'è più di uno, guarda quello più in vista.
+"modello": solo per pantaloni, jeans e tute intere uno tra ${elencaModelli(modelliPantalone)}; solo per gonne e vestiti uno tra ${elencaModelli(modelliLunghezza)}; per tutto il resto una stringa vuota.
+"colore": il colore principale del capo come codice esadecimale, per esempio "#c8d5d9", corretto come se la luce fosse neutra.
 "fantasia": tintaUnita, righe, quadri oppure multicolore (anche per stampe e decori vistosi).
 "vestibilita": aderente, regolare oppure ampia.
+"descrizione": una frase in italiano, al massimo 25 parole, con taglio, dettagli visibili e materiale che sembra avere. Senza marche e senza giudizi.
 "nome": un nome breve in italiano, al massimo 4 parole, per esempio "Felpa azzurra" o "Blazer graffiti", senza marche.`;
 };
 
@@ -148,9 +164,13 @@ const riconosciCapo = async (fotoTesto, chiave) => {
   }
 
   const fantasiaValida = ['tintaUnita', 'righe', 'quadri', 'multicolore'].includes(capo.fantasia);
+  const modelloValido = trovaModelli(capo.tipo).some((modello) => modello.id === capo.modello);
   const vestibilitaValida = ['aderente', 'regolare', 'ampia'].includes(capo.vestibilita);
   return {
     tipo: capo.tipo,
+    modello: modelloValido ? capo.modello : '',
+    colore: /^#[0-9a-f]{6}$/i.test(capo.colore) ? capo.colore.toLowerCase() : '',
+    descrizione: typeof capo.descrizione === 'string' ? capo.descrizione.trim().slice(0, 240) : '',
     fantasia: fantasiaValida ? capo.fantasia : '',
     vestibilita: vestibilitaValida ? capo.vestibilita : 'regolare',
     nome: typeof capo.nome === 'string' ? capo.nome.trim().slice(0, 40) : ''

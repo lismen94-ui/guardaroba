@@ -15,6 +15,7 @@ Le istruzioni passo passo sono dentro l'app, in **Aggiungi**.
 ## Come funziona nel codice
 
 - `js/nomi.js` scrive il nome del capo partendo da tipo, colore e fantasia.
+- `js/riconosci.js` compila da solo tipo, modello, colore e descrizione. `js/shopping.js` è la pagina "Lo compro?".
 - `js/gemini.js` chiede a Google che capo è e poi il disegno (solo metodo automatico). Se Google cambia modelli, si modificano `modelloDisegno` e `modelloRiconoscimento`.
 - `sw.js` e `manifest.webmanifest` servono a installare l'app e a ricevere un disegno dal menu Condividi. Funzionano solo online e con l'app installata da Chrome su Android. Con il browser di Samsung la condivisione dà errore.
 - Gli altri file sono spiegati in `SPIEGAZIONI.md`.

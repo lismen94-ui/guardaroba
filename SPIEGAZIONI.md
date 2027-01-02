@@ -114,6 +114,20 @@ Il capo sotto si chiama `strato`. La tabella `stratiAdatti` dice cosa si può me
 - `ResizeObserver` avvisa quando un elemento cambia misura: serve perché finché la sezione è nascosta la larghezza è 0.
 - `ordinaCapi` (in `main.js`) mette vicini i capi dello stesso tipo, dal più chiaro al più scuro.
 
+## I modelli (skinny, zampa, palazzo, cargo...)
+
+`modelliPerTipo` in `dati.js` dice quali modelli ha ogni tipo. `regoleModelli` in `stylist.js` dice cosa ci sta bene. Se un capo non ha il modello, `verificaModello` restituisce sempre `true`: così i capi vecchi si abbinano come prima.
+
+## Il riconoscimento (riconosci.js)
+
+- `riconosciCapo` manda l'immagine a Google e chiede una risposta in JSON. Ogni valore viene controllato: l'AI può inventare, noi accettiamo solo quelli previsti.
+- `riconosciTutti` usa `for...of` e non `forEach`, perché dentro c'è `await`: con `forEach` partirebbero tutte le richieste insieme.
+- L'errore 429 vuol dire "troppe richieste al minuto". `riconosciConPazienza` aspetta e riprova.
+
+## Lo compro? (shopping.js)
+
+`trovaAbbinamenti` mette il capo in prova in una **copia** dell'armadio e chiede gli outfit allo stylist di sempre: nessuna regola nuova. Lo stesso outfit con giacche diverse si conta una volta sola, altrimenti il numero sarebbe gonfiato.
+
 ## Lo stile (style.css e cartella img)
 
 - I colori sono tutti variabili in `:root`: `--principale` è il bordeaux, `--sfondo` la carta. Cambiando quelle cambia l'app.

@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Courgette&family=Gabarito:wght@400;500;700&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="./css/style.css?v=12">
+  <link rel="stylesheet" href="./css/style.css?v=13">
 </head>
 
 <body>
@@ -37,6 +37,9 @@
     <button class="bottone-menu" data-sezione="aggiungi">
       <svg viewBox="0 0 48 40" aria-hidden="true"><path d="M24 7v26M11 20h26"/></svg>
       Aggiungi</button>
+    <button class="bottone-menu" data-sezione="shopping">
+      <svg viewBox="0 0 48 40" aria-hidden="true"><path d="M12 13h24l2.500 22h-29zM18 17v-6a6 6 0 0 1 12 0v6"/></svg>
+      Shopping</button>
   </nav>
 
   <main>
@@ -84,6 +87,7 @@
       <p id="messaggio-armadio" class="messaggio" role="status"></p>
       <div id="lista-capi"></div>
       <div class="bottoni">
+        <button type="button" id="bottone-riconosci-tutti">Riconosci i miei capi</button>
         <button type="button" id="bottone-esporta">Salva una copia</button>
         <label class="bottone-file">Ripristina una copia
           <input type="file" id="input-importa" accept="application/json,.json">
@@ -106,6 +110,7 @@
           <div id="metodo-gratis" class="metodo">
             <p id="avviso-installazione" class="avviso nascosto"></p>
             <p>Usi il tuo account Gemini, anche quello gratuito. L'app prepara il testo giusto, il disegno lo chiedi tu.</p>
+            <p class="avviso serve-chiave">Vuoi che l'app riconosca da sola tipo, modello e colore? È gratis, basta collegare una chiave una volta sola. <button type="button" class="collega-chiave bottone-testo">Collega la chiave</button></p>
             <ol>
               <li>Premi <strong>Copia il testo e apri Gemini</strong>.</li>
               <li>In Gemini premi <strong>+</strong> e scatta la foto del capo, intero e con buona luce.</li>
@@ -130,22 +135,16 @@
 
           <!-- METODO AUTOMATICO -->
           <div id="metodo-automatico" class="metodo nascosto">
-            <p>Scatti la foto e l'app riconosce il capo, crea il disegno e scrive il nome. Chiede tutto a Google usando una tua <strong>chiave</strong>, cioè un codice personale: paghi tu, a Google, solo i disegni che fai.</p>
+            <p>Scatti la foto e l'app riconosce il capo, crea il disegno e scrive il nome. Il riconoscimento è gratis, i disegni li paghi tu a Google: di solito qualche centesimo l'uno.</p>
 
             <div id="senza-chiave">
-              <h3>Una volta sola: collega la chiave</h3>
+              <h3>Una volta sola</h3>
               <ol>
-                <li>Apri <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a> ed entra con il tuo account Google.</li>
-                <li>Crea una chiave, o usa quella che trovi già pronta.</li>
-                <li>Premi <strong>Set up billing</strong> e aggiungi un metodo di pagamento. Google può chiedere una ricarica di almeno 5 $.</li>
+                <li>Collega la tua chiave di Google con il bottone qui sotto.</li>
+                <li>In <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a> premi <strong>Set up billing</strong> e aggiungi un metodo di pagamento. Google può chiedere una ricarica di almeno 5 $.</li>
                 <li>Nella pagina <strong>Spend</strong> imposta un tetto di spesa mensile, così non hai sorprese.</li>
-                <li>Copia la chiave e incollala qui sotto.</li>
               </ol>
-              <label>La tua chiave
-                <input type="password" id="chiave" autocomplete="off" autocapitalize="off" spellcheck="false">
-              </label>
-              <button type="button" id="bottone-salva-chiave" class="principale">Salva la chiave</button>
-              <p class="aiuto">Un disegno costa di solito qualche centesimo di dollaro: il prezzo aggiornato è sul sito di Google. La chiave resta su questo telefono. Trattala come una password: non mandarla a nessuno.</p>
+              <button type="button" class="principale collega-chiave">Collega la chiave</button>
             </div>
 
             <div id="con-chiave" class="nascosto">
@@ -177,9 +176,12 @@
           </div>
 
           <h2>2. Controlla e salva</h2>
-          <p>Scegli che capo è: nome, colore e fantasia li scrive l'app. Cambiali se non vanno bene.</p>
+          <p>Controlla che sia tutto giusto e cambia quello che non va.</p>
           <label>Che capo è?
             <select id="tipo-capo" required></select>
+          </label>
+          <label id="campo-modello-capo">Modello
+            <select id="modello-capo"></select>
           </label>
           <label>Nome
             <input type="text" id="nome-capo" maxlength="40" placeholder="Es. Camicia azzurra" required>
@@ -202,13 +204,91 @@
               <option value="ampia">Ampia</option>
             </select>
           </label>
+          <label>Descrizione
+            <textarea id="descrizione-capo" rows="3" maxlength="240" placeholder="La scrive l'app, o scrivila tu"></textarea>
+          </label>
           <button type="submit" class="principale">Metti nell'armadio</button>
           <p id="messaggio-aggiungi" class="messaggio" role="status"></p>
         </div>
       </form>
     </section>
 
+    <!-- SEZIONE 4: LO COMPRO? -->
+    <section id="shopping" class="nascosto">
+      <div id="pagina-shopping" class="pagina">
+        <h2>Lo compro?</h2>
+        <p>Fotografa un capo in negozio: ti dico con cosa si abbina di quello che hai già.</p>
+        <p class="avviso serve-chiave">Per riconoscere il capo da sola l'app usa Google: è gratis, basta collegare una chiave una volta. <button type="button" class="collega-chiave bottone-testo">Collega la chiave</button></p>
+        <div class="bottoni">
+          <label class="bottone-file principale">Scatta la foto
+            <input type="file" id="prova-scatta" accept="image/*" capture="environment">
+          </label>
+          <label class="bottone-file">Scegli una foto
+            <input type="file" id="prova-galleria" accept="image/*">
+          </label>
+        </div>
+        <p id="messaggio-prova" class="messaggio" role="status"></p>
+        <div id="scheda-prova" class="nascosto">
+          <div class="foto-prova"><img id="foto-prova" alt="Il capo fotografato"></div>
+          <p id="descrizione-prova"></p>
+          <details id="dettagli-prova">
+            <summary id="riassunto-prova"></summary>
+            <p class="aiuto">Il colore è sbagliato? Tocca il capo nella foto: lo prendo da lì.</p>
+            <label>Che capo è?
+              <select id="prova-tipo"></select>
+            </label>
+            <label id="campo-prova-modello">Modello
+              <select id="prova-modello"></select>
+            </label>
+            <label>Colore principale
+              <input type="color" id="prova-colore">
+            </label>
+            <label>Fantasia
+              <select id="prova-fantasia"></select>
+            </label>
+            <label>Vestibilità
+              <select id="prova-vestibilita"></select>
+            </label>
+          </details>
+        </div>
+        <div id="pensati"></div>
+      </div>
+      <div id="risposta-prova" class="nascosto"></div>
+    </section>
+
   </main>
+
+  <!-- FINESTRA: LA CHIAVE DI GOOGLE -->
+  <dialog id="finestra-chiave" aria-labelledby="titolo-chiave">
+    <form id="form-chiave" class="campi">
+      <h2 id="titolo-chiave">Collega la chiave di Google</h2>
+      <p>È un codice personale: con quello l'app può chiedere a Google che capo c'è nella foto. Per riconoscere i capi è <strong>gratis e non serve la carta</strong>.</p>
+      <ol>
+        <li>Apri <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a> ed entra con il tuo account Google.</li>
+        <li>Crea una chiave, o usa quella che trovi già pronta, e copiala.</li>
+        <li>Torna qui e incollala.</li>
+      </ol>
+      <label>La tua chiave
+        <input type="password" id="chiave" autocomplete="off" autocapitalize="off" spellcheck="false">
+      </label>
+      <p id="messaggio-chiave" class="messaggio" role="status"></p>
+      <div class="bottoni">
+        <button type="submit" id="bottone-salva-chiave" class="principale">Salva la chiave</button>
+        <button type="button" id="chiudi-chiave">Annulla</button>
+      </div>
+      <p class="aiuto">La chiave resta su questo telefono. Trattala come una password: non mandarla a nessuno. Le foto che fai riconoscere vengono mandate a Google.</p>
+    </form>
+  </dialog>
+
+  <!-- FINESTRA: RICONOSCIMENTO DI TUTTO L'ARMADIO -->
+  <dialog id="finestra-riconosci" aria-labelledby="titolo-riconosci">
+    <div class="testa-finestra">
+      <h2 id="titolo-riconosci">Riconosco i tuoi capi</h2>
+      <button type="button" id="chiudi-riconosci">Chiudi</button>
+    </div>
+    <p id="messaggio-riconosci" class="messaggio" role="status"></p>
+    <div id="elenco-riconosciuti"></div>
+  </dialog>
 
   <!-- FINESTRA: MODIFICA DI UN CAPO -->
   <dialog id="finestra-modifica" aria-labelledby="titolo-modifica">
@@ -217,12 +297,16 @@
       <div class="anteprima"><img id="modifica-disegno" alt=""></div>
       <div class="bottoni">
         <button type="button" id="abbina-capo">Abbina questo capo</button>
+        <button type="button" id="riconosci-capo">Riconosci da solo</button>
         <label class="bottone-file">Cambia il disegno
           <input type="file" id="modifica-file" accept="image/*">
         </label>
       </div>
       <label>Che capo è?
         <select id="modifica-tipo" required></select>
+      </label>
+      <label id="campo-modifica-modello">Modello
+        <select id="modifica-modello"></select>
       </label>
       <label>Nome
         <input type="text" id="modifica-nome" maxlength="40" required>
@@ -235,6 +319,9 @@
       </label>
       <label>Vestibilità
         <select id="modifica-vestibilita"></select>
+      </label>
+      <label>Descrizione
+        <textarea id="modifica-descrizione" rows="3" maxlength="240"></textarea>
       </label>
       <p id="messaggio-modifica" class="messaggio" role="status"></p>
       <div class="bottoni">
@@ -256,15 +343,17 @@
 
   <!-- L'ordine conta: ogni file usa le funzioni di quelli sopra.
        Dopo ogni modifica aumenta il numero dopo ?v=, qui e nel link al CSS: così i telefoni prendono i file nuovi -->
-  <script src="./js/dati.js?v=12"></script>
-  <script src="./js/colori.js?v=12"></script>
-  <script src="./js/nomi.js?v=12"></script>
-  <script src="./js/disegni.js?v=12"></script>
-  <script src="./js/gemini.js?v=12"></script>
-  <script src="./js/archivio.js?v=12"></script>
-  <script src="./js/stylist.js?v=12"></script>
-  <script src="./js/armadio.js?v=12"></script>
-  <script src="./js/main.js?v=12"></script>
+  <script src="./js/dati.js?v=13"></script>
+  <script src="./js/colori.js?v=13"></script>
+  <script src="./js/nomi.js?v=13"></script>
+  <script src="./js/disegni.js?v=13"></script>
+  <script src="./js/gemini.js?v=13"></script>
+  <script src="./js/archivio.js?v=13"></script>
+  <script src="./js/stylist.js?v=13"></script>
+  <script src="./js/armadio.js?v=13"></script>
+  <script src="./js/main.js?v=13"></script>
+  <script src="./js/riconosci.js?v=13"></script>
+  <script src="./js/shopping.js?v=13"></script>
 </body>
 
 </html>

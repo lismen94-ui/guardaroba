@@ -11,9 +11,15 @@
   2 - Trova il più alto e il più basso
   3 - La luminosità è la media dei due
   4 - Se sono diversi, calcola intensità e tinta con la formula HSL
-  5 - Restituisci i tre valori
+  5 - Ricorda il risultato in tinteCalcolate: lo stesso colore viene chiesto migliaia di volte
 */
+const tinteCalcolate = {};
+
 const calcolaTinta = (colore) => {
+  if (tinteCalcolate[colore]) {
+    return tinteCalcolate[colore];
+  }
+
   const rosso = parseInt(colore.slice(1, 3), 16) / 255;
   const verde = parseInt(colore.slice(3, 5), 16) / 255;
   const blu = parseInt(colore.slice(5, 7), 16) / 255;
@@ -38,7 +44,8 @@ const calcolaTinta = (colore) => {
     tinta = tinta * 60;
   }
 
-  return { tinta: tinta, intensita: intensita, luminosita: luminosita };
+  tinteCalcolate[colore] = { tinta: tinta, intensita: intensita, luminosita: luminosita };
+  return tinteCalcolate[colore];
 };
 
 /*

@@ -37,12 +37,19 @@ const scarpeConSportivi = {
   giaccaTuta: ['sneakers']
 };
 
+// Gli strati: sotto un maglione o un cardigan, cosa si può mettere
+const stratiAdatti = {
+  maglione: ['camicia'],
+  cardigan: ['camicia', 'tshirt', 'dolcevita'],
+  felpa: ['camicia']
+};
+
 // # Funzioni di supporto
 
-// I capi che decidono lo stile. La giacca può mancare.
+// I capi che decidono lo stile. La giacca può mancare, e anche lo strato (la camicia sotto il maglione).
 // Un vestito intero sta al posto della parte sopra, e il pantalone è null.
 const elencaCapi = (outfit) => {
-  return [outfit.giacca, outfit.sopra, outfit.pantalone, outfit.scarpe].filter((capo) => capo);
+  return [outfit.giacca, outfit.sopra, outfit.strato, outfit.pantalone, outfit.scarpe].filter((capo) => capo);
 };
 
 // Tutto quello che si vede: anche borsa e accessorio
@@ -142,13 +149,45 @@ const verificaAccesi = (capi) => {
 };
 
 /*
+  valutaStrato: quanto sta bene una camicia sotto quel maglione.
+  Restituisce null se non ci sta proprio.
+
+  STEPS
+  1 - Il tipo dev'essere nella tabella stratiAdatti, e non deve fare caldo
+  2 - Un capo ampio sotto uno stretto fa le pieghe
+  3 - Eleganza vicina, una sola fantasia, colori accesi solo se vanno d'accordo
+  4 - Chiaro e scuro devono staccare, altrimenti il capo sotto non si vede
+  5 - Più punti alla camicia bianca: va con tutto
+*/
+const valutaStrato = (strato, sopra, temperatura) => {
+  const tipiAmmessi = stratiAdatti[sopra.tipo] || [];
+  if (!tipiAmmessi.includes(strato.tipo) || temperatura >= 18) {
+    return null;
+  }
+  if (strato.vestibilita === 'ampia' && sopra.vestibilita !== 'ampia') {
+    return null;
+  }
+  if (Math.abs(trovaTipo(strato.tipo).eleganza - trovaTipo(sopra.tipo).eleganza) > 2) {
+    return null;
+  }
+  const dueFantasie = strato.fantasia !== 'tintaUnita' && sopra.fantasia !== 'tintaUnita';
+  if (dueFantasie || !verificaAccesi([strato, sopra])) {
+    return null;
+  }
+  if (calcolaContrasto(strato, sopra) < 0.15) {
+    return null;
+  }
+  return trovaFamiglia(strato) === 'bianco' ? 10 : 6;
+};
+
+/*
   STEPS
   1 - Eleganza: niente felpa con le scarpe eleganti
   2 - Fantasie: al massimo una
   3 - Colori accesi e scarpe: vedi verificaAccesi e verificaScarpe
   4 - Jeans su jeans: solo se uno è molto più chiaro
   5 - Parte sopra: adatta al pantalone o alla gonna
-  6 - Strati: niente blazer o cardigan sopra capi già spessi
+  6 - Strati: niente blazer o cardigan sopra capi già spessi, e vedi valutaStrato
   7 - Clima: niente pantaloncini col freddo, niente lana o giacca col caldo
 */
 const verificaOutfit = (outfit, temperatura) => {
@@ -177,6 +216,10 @@ const verificaOutfit = (outfit, temperatura) => {
 
   const sopraAmmessi = sopraAdatti[tipoPantalone];
   if (sopraAmmessi && !sopraAmmessi.includes(outfit.sopra.tipo)) {
+    return false;
+  }
+
+  if (outfit.strato && valutaStrato(outfit.strato, outfit.sopra, temperatura) === null) {
     return false;
   }
 
@@ -296,6 +339,14 @@ const controllaVestibilita = (outfit) => {
   return creaEsito(0);
 };
 
+const controllaStrato = (outfit, temperatura) => {
+  const punti = outfit.strato ? valutaStrato(outfit.strato, outfit.sopra, temperatura) : null;
+  if (punti === null) {
+    return creaEsito(0);
+  }
+  return creaEsito(punti, `${outfit.strato.nome} sotto ${outfit.sopra.nome}: i due strati si vedono e scaldano.`);
+};
+
 const controllaFantasia = (outfit) => {
   const capoFantasia = elencaCapi(outfit).find((capo) => capo.fantasia !== 'tintaUnita');
   // I multicolore hanno già il loro motivo in controllaColori
@@ -337,6 +388,9 @@ const elencaCoppie = (outfit) => {
   }
   if (outfit.giacca) {
     coppie.push(`${outfit.giacca.id}|${outfit.sopra.id}`);
+  }
+  if (outfit.strato) {
+    coppie.push(`${outfit.sopra.id}|${outfit.strato.id}`);
   }
   return coppie;
 };
@@ -393,6 +447,9 @@ const controllaStorico = (outfit, storico, oggi) => {
       if (giorniPassati <= 3 && giorno.idCapi.includes(outfit.sopra.id)) {
         punti = punti - 14;
       }
+      if (giorniPassati <= 3 && outfit.strato && giorno.idCapi.includes(outfit.strato.id)) {
+        punti = punti - 7;
+      }
       if (giorniPassati <= 1 && outfit.pantalone && giorno.idCapi.includes(outfit.pantalone.id)) {
         punti = punti - 5;
       }
@@ -416,6 +473,7 @@ const valutaOutfit = (outfit, scelte, dati) => {
     controllaContrasto(outfit),
     controllaScarpe(outfit),
     controllaVestibilita(outfit),
+    controllaStrato(outfit, scelte.temperatura),
     controllaFantasia(outfit),
     controllaOccasione(outfit, scelte.occasione),
     controllaTemperatura(outfit, scelte.temperatura),
@@ -463,7 +521,7 @@ const valutaComplemento = (complemento, outfit, temperatura) => {
   if (tipo === 'cintura' && (!outfit.pantalone || ['pantaloneSportivo', 'gonna', 'gonnaElegante'].includes(outfit.pantalone.tipo))) {
     return null;
   }
-  if (tipo === 'collana' && ['dolcevita', 'felpa', 'giaccaTuta'].includes(outfit.sopra.tipo)) {
+  if (tipo === 'collana' && (outfit.strato || ['dolcevita', 'felpa', 'giaccaTuta'].includes(outfit.sopra.tipo))) {
     return null;
   }
 
@@ -522,6 +580,44 @@ const verificaConsentito = (outfit, scelte, dati) => {
 };
 
 /*
+  trovaStrati: cosa si può mettere sotto una parte sopra.
+  Si ferma ai 4 migliori: con un armadio grande le prove sarebbero troppe.
+*/
+const trovaStrati = (sopra, capi, scelte) => {
+  const adatti = capi
+    .filter((capo) => valutaStrato(capo, sopra, scelte.temperatura) !== null)
+    .sort((primo, secondo) => valutaStrato(secondo, sopra, scelte.temperatura) - valutaStrato(primo, sopra, scelte.temperatura));
+  // Il capo scelto dalla persona resta sempre tra i migliori
+  const scelto = adatti.filter((capo) => capo.id === scelte.idCapoFisso);
+  const altri = adatti.filter((capo) => capo.id !== scelte.idCapoFisso);
+  return [...scelto, ...altri].slice(0, 4);
+};
+
+/*
+  aggiungiStrati: dai migliori outfit crea anche la versione con la camicia sotto
+
+  STEPS
+  1 - Prendi solo i primi 300: partire da quelli peggiori sarebbe tempo perso
+  2 - Per ognuno prova gli strati adatti alla sua parte sopra
+  3 - Tieni quelli che rispettano tutte le regole
+*/
+const aggiungiStrati = (classifica, dati, scelte) => {
+  const conStrato = [];
+  classifica.slice(0, 300).forEach((risultato) => {
+    if (risultato.outfit.strato || !stratiAdatti[risultato.outfit.sopra.tipo]) {
+      return;
+    }
+    trovaStrati(risultato.outfit.sopra, dati.capi, scelte).forEach((strato) => {
+      const outfit = { ...risultato.outfit, strato: strato };
+      if (strato.id !== scelte.idCapoFisso && verificaConsentito(outfit, scelte, dati)) {
+        conStrato.push(valutaOutfit(outfit, scelte, dati));
+      }
+    });
+  });
+  return [...classifica, ...conStrato];
+};
+
+/*
   creaClassifica: tutte le combinazioni valide, dalla migliore alla peggiore
 
   STEPS
@@ -530,7 +626,7 @@ const verificaConsentito = (outfit, scelte, dati) => {
   3 - Crea le basi: ogni parte sopra con ogni pantalone, più i vestiti da soli
   4 - Unisci ogni base a scarpe e giacche
   5 - Tieni solo quelle con il capo scelto e senza errori di stile
-  6 - Ordina per punteggio
+  6 - Ordina per punteggio, aggiungi le versioni con la camicia sotto e riordina
 */
 const creaClassifica = (dati, scelte) => {
   const trovaCategoria = (categoria) => dati.capi.filter((capo) => trovaTipo(capo.tipo).categoria === categoria);
@@ -542,15 +638,20 @@ const creaClassifica = (dati, scelte) => {
     giacche.push(null);
   }
 
+  const capoFisso = dati.capi.find((capo) => capo.id === scelte.idCapoFisso);
   const basi = trovaCategoria('vestito').map((vestito) => ({ sopra: vestito, pantalone: null }));
   trovaCategoria('sopra').forEach((sopra) => {
+    // Se il capo di partenza è una camicia, può stare anche sotto un maglione
+    const puoStareSotto = capoFisso && valutaStrato(capoFisso, sopra, scelte.temperatura) !== null;
     trovaCategoria('pantalone').forEach((pantalone) => {
       basi.push({ sopra: sopra, pantalone: pantalone });
+      if (puoStareSotto) {
+        basi.push({ sopra: sopra, strato: capoFisso, pantalone: pantalone });
+      }
     });
   });
 
   // Il capo scelto può essere anche una borsa o un accessorio: quelli si aggiungono qui
-  const capoFisso = dati.capi.find((capo) => capo.id === scelte.idCapoFisso);
   const categoriaFissa = capoFisso ? trovaTipo(capoFisso.tipo).categoria : '';
   const complementoFisso = ['borsa', 'accessorio'].includes(categoriaFissa);
 
@@ -571,7 +672,8 @@ const creaClassifica = (dati, scelte) => {
     });
   });
 
-  return classifica.sort((primo, secondo) => secondo.punteggio - primo.punteggio);
+  const ordina = (elenco) => elenco.sort((primo, secondo) => secondo.punteggio - primo.punteggio);
+  return ordina(aggiungiStrati(ordina(classifica), dati, scelte));
 };
 
 /*
@@ -585,7 +687,10 @@ const creaClassifica = (dati, scelte) => {
 */
 const scegliOutfit = (classificaCompleta, quanti) => {
   const punteggioMigliore = classificaCompleta[0].punteggio;
-  let rimasti = classificaCompleta.filter((risultato) => punteggioMigliore - risultato.punteggio <= 20);
+  // Con un armadio grande sono centinaia di migliaia: i primi 3000 bastano
+  let rimasti = classificaCompleta
+    .slice(0, 3000)
+    .filter((risultato) => punteggioMigliore - risultato.punteggio <= 20);
   const scelti = [];
   const capiUsati = []; // un capo usato due volte compare due volte
 

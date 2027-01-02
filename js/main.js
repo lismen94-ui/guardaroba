@@ -362,6 +362,9 @@ const bocciaOutfit = (outfit, motivo) => {
   if (outfit.giacca) {
     coppie.giacca = `${outfit.giacca.id}|${outfit.sopra.id}`;
   }
+  if (outfit.strato) {
+    coppie.strato = `${outfit.sopra.id}|${outfit.strato.id}`;
+  }
 
   if (coppie[motivo]) {
     dati.voti[coppie[motivo]] = -3;
@@ -379,27 +382,32 @@ const indossaOutfit = (outfit) => {
 };
 
 // "Camicia nera con jeans chiari", "Blazer graffiti, camicia nera e jeans chiari",
-// oppure "Vestito nero con stivaletti neri"
+// "Maglione grigio su camicia bianca con jeans chiari" oppure "Vestito nero con stivaletti neri"
 const creaTitolo = (outfit) => {
   const scriviMinuscolo = (nome) => nome.charAt(0).toLowerCase() + nome.slice(1);
   const ultimo = outfit.pantalone || outfit.scarpe;
-  if (outfit.giacca) {
-    return `${outfit.giacca.nome}, ${scriviMinuscolo(outfit.sopra.nome)} e ${scriviMinuscolo(ultimo.nome)}`;
+  let parteSopra = outfit.sopra.nome;
+  if (outfit.strato) {
+    parteSopra = `${parteSopra} su ${scriviMinuscolo(outfit.strato.nome)}`;
   }
-  return `${outfit.sopra.nome} con ${scriviMinuscolo(ultimo.nome)}`;
+  if (outfit.giacca) {
+    return `${outfit.giacca.nome}, ${scriviMinuscolo(parteSopra)} e ${scriviMinuscolo(ultimo.nome)}`;
+  }
+  return `${parteSopra} con ${scriviMinuscolo(ultimo.nome)}`;
 };
 
 /*
   creaPalco: mette i capi uno sull'altro come se fossero indossati.
   Le posizioni sono nel CSS: qui diamo a ogni pezzo la classe della sua categoria.
   Se riceve una funzione, ogni pezzo diventa un bottone che la chiama.
+  strato è il capo messo sotto un altro: ha un posto suo, dietro.
 */
-const creaPalco = (capi, alTocco) => {
+const creaPalco = (capi, alTocco, strato) => {
   const palco = document.createElement('div');
   palco.className = 'palco';
 
   capi.forEach((capo) => {
-    const categoria = trovaTipo(capo.tipo).categoria;
+    const categoria = capo === strato ? 'strato' : trovaTipo(capo.tipo).categoria;
     const pezzo = document.createElement(alTocco ? 'button' : 'div');
     pezzo.className = 'pezzo ' + categoria;
     if (alTocco) {
@@ -413,7 +421,7 @@ const creaPalco = (capi, alTocco) => {
     }
     pezzo.append(creaImmagine(capo));
     palco.append(pezzo);
-    if (['giacca', 'borsa'].includes(categoria)) {
+    if (['giacca', 'borsa', 'strato'].includes(categoria)) {
       palco.classList.add('con-' + categoria);
     }
   });
@@ -431,17 +439,22 @@ const trovaPosto = (categoria) => (categoria === 'vestito' ? 'sopra' : categoria
   STEPS
   1 - Prendi tutti i capi della stessa categoria, tranne quello attuale
   2 - Dividili: quelli che rispettano le regole e quelli che non le rispettano
-  3 - Giacca, borsa e accessorio si possono anche togliere
+  3 - Giacca, strato, borsa e accessorio si possono anche togliere
   4 - Quando si sceglie, chiama la funzione ricevuta con il nuovo outfit
 */
 const apriCambio = (outfit, categoria, allaScelta) => {
   const posto = trovaPosto(categoria);
   const capoAttuale = outfit[posto];
-  const { singolare } = categorie.find((elemento) => elemento.id === categoria);
+  // Lo strato non è una categoria dell'armadio: è una camicia o una maglia messa sotto
+  const singolare = posto === 'strato' ? 'il capo sotto' : categorie.find((elemento) => elemento.id === categoria).singolare;
   titoloCambio.textContent = capoAttuale ? `Cambia ${singolare}` : `Aggiungi ${singolare}`;
 
   const provaCapo = (capo) => {
     const nuovo = { ...outfit, [posto]: capo };
+    // Se cambia la parte sopra, quello che c'era sotto resta solo se ci sta ancora bene
+    if (posto === 'sopra' && nuovo.strato && valutaStrato(nuovo.strato, capo, scelteAttuali.temperatura) === null) {
+      nuovo.strato = null;
+    }
     // Se cambia la base, borsa e accessorio restano solo se ci stanno ancora bene
     if (!['borsa', 'accessorio'].includes(posto)) {
       ['borsa', 'accessorio'].forEach((complemento) => {
@@ -483,12 +496,20 @@ const apriCambio = (outfit, categoria, allaScelta) => {
     alternative.append(intestazione, griglia);
   };
 
-  const altri = dati.capi.filter((capo) => trovaTipo(capo.tipo).categoria === categoria && !(capoAttuale && capo.id === capoAttuale.id));
+  const verificaPosto = (capo) => {
+    if (posto === 'strato') {
+      return stratiAdatti[outfit.sopra.tipo].includes(capo.tipo);
+    }
+    return trovaTipo(capo.tipo).categoria === categoria;
+  };
+  // I capi già nell'outfit non si possono scegliere due volte
+  const idUsati = elencaTutto(outfit).map((capo) => capo.id);
+  const altri = dati.capi.filter((capo) => verificaPosto(capo) && !idUsati.includes(capo.id));
   const adatti = altri.filter(verificaAdatto);
   const nonAdatti = altri.filter((capo) => !adatti.includes(capo));
 
   alternative.innerHTML = '';
-  if (capoAttuale && ['giacca', 'borsa', 'accessorio'].includes(posto)) {
+  if (capoAttuale && ['giacca', 'strato', 'borsa', 'accessorio'].includes(posto)) {
     alternative.append(creaBottone('Togli ' + singolare, () => scegli(null)));
   }
   if (adatti.length > 0) {
@@ -555,6 +576,9 @@ const creaSchedaOutfit = (risultato) => {
     if (outfit.giacca) {
       motivi.push({ id: 'giacca', testo: 'La giacca' });
     }
+    if (outfit.strato) {
+      motivi.push({ id: 'strato', testo: 'Il capo sotto' });
+    }
     motivi.push({ id: 'tutto', testo: 'Tutto l\'insieme' });
     bottoni.replaceChildren(...motivi.map((motivo) => creaBottone(motivo.testo, () => gestisciBocciatura(motivo.id))));
   };
@@ -565,6 +589,7 @@ const creaSchedaOutfit = (risultato) => {
       scarpe: `Non ti propongo più ${outfit.scarpe.nome} con ${trovaSotto(outfit).nome}.`,
       sopra: outfit.pantalone ? `Non ti propongo più ${outfit.sopra.nome} con ${outfit.pantalone.nome}.` : '',
       giacca: outfit.giacca ? `Non ti propongo più ${outfit.giacca.nome} su ${outfit.sopra.nome}.` : '',
+      strato: outfit.strato ? `Non ti propongo più ${outfit.strato.nome} sotto ${outfit.sopra.nome}.` : '',
       tutto: 'Non ti propongo più questo outfit.'
     };
     bottoni.replaceChildren(creaBottone('Annulla', async () => {
@@ -604,10 +629,14 @@ const creaSchedaOutfit = (risultato) => {
   const aggiunte = ['giacca', 'borsa', 'accessorio'].filter((categoria) => {
     return !outfit[categoria] && dati.capi.some((capo) => trovaTipo(capo.tipo).categoria === categoria);
   });
+  const tipiSotto = stratiAdatti[outfit.sopra.tipo] || [];
+  if (!outfit.strato && dati.capi.some((capo) => tipiSotto.includes(capo.tipo))) {
+    aggiunte.push('strato');
+  }
   if (aggiunte.length > 0) {
     const bottoniAggiunte = document.createElement('div');
     bottoniAggiunte.className = 'bottoni';
-    aggiunte.forEach((categoria) => bottoniAggiunte.append(creaBottone('+ ' + categoria, () => cambia(categoria))));
+    aggiunte.forEach((categoria) => bottoniAggiunte.append(creaBottone(categoria === 'strato' ? '+ capo sotto' : '+ ' + categoria, () => cambia(categoria))));
     testi.append(bottoniAggiunte);
   }
 
@@ -615,7 +644,7 @@ const creaSchedaOutfit = (risultato) => {
   const aiuto = document.createElement('p');
   aiuto.className = 'aiuto-palco';
   aiuto.textContent = 'Tocca un capo per cambiarlo';
-  figura.append(creaPalco(elencaTutto(outfit), cambia), aiuto);
+  figura.append(creaPalco(elencaTutto(outfit), cambia, outfit.strato), aiuto);
 
   scheda.append(figura, testi);
   return scheda;

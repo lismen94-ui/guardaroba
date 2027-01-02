@@ -68,5 +68,11 @@ const categorie = [
 
 // # Le funzioni sui dati
 
+// Un oggetto con tutti i tipi, per trovarli subito senza scorrere ogni volta l'array
+const tipiPerId = {};
+tipiCapo.forEach((tipo) => {
+  tipiPerId[tipo.id] = tipo;
+});
+
 // Dal nome di un tipo (es. 'camicia') restituisce tutto il suo oggetto
-const trovaTipo = (idTipo) => tipiCapo.find((tipo) => tipo.id === idTipo);
+const trovaTipo = (idTipo) => tipiPerId[idTipo];

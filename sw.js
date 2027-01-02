@@ -1,4 +1,4 @@
-// Riceve il disegno quando da un'altra app si sceglie Condividi > Guardaroba.
+// Riceve il disegno quando da un'altra app si sceglie Condividi > Lookiamo.
 // Non fa altro: tutte le altre richieste passano normalmente.
 
 self.addEventListener('install', () => self.skipWaiting());
@@ -8,9 +8,9 @@ self.addEventListener('activate', (evento) => evento.waitUntil(self.clients.clai
 // che alcuni browser non accettano dopo una condivisione.
 const tornaAllApp = (parametri) => {
   const indirizzo = self.registration.scope + parametri;
-  const pagina = `<!DOCTYPE html><html lang="it"><meta charset="UTF-8"><meta name="viewport" content="width=device-width"><title>Guardaroba</title>
+  const pagina = `<!DOCTYPE html><html lang="it"><meta charset="UTF-8"><meta name="viewport" content="width=device-width"><title>Lookiamo</title>
 <script>location.replace(${JSON.stringify(indirizzo)});</script>
-<p><a href="${indirizzo}">Torna a Guardaroba</a></p></html>`;
+<p><a href="${indirizzo}">Torna a Lookiamo</a></p></html>`;
   return new Response(pagina, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
 };
 

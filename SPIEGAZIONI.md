@@ -4,6 +4,8 @@ Lo stile è quello degli esercizi del corso: nomi parlanti in italiano e camelCa
 
 Leggi i file in quest'ordine.
 
+L'app si chiama **Lookiamo**. Nel codice trovi ancora `guardaroba` come nome dell'archivio (`nomeArchivio` in archivio.js): non va cambiato, perché il browser aprirebbe un archivio nuovo e vuoto.
+
 ## 1. dati.js: gli array di oggetti
 
 Un oggetto raccoglie più informazioni sulla stessa cosa, ognuna con il suo nome:

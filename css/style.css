@@ -8,12 +8,13 @@
 /* VARIABILI: cambia qui i colori di tutta l'app */
 :root {
   color-scheme: only light; /* chiede ai browser di non scurire i colori dei capi */
-  --sfondo: #ffffff;
-  --palco: #d5dfe0;
-  --testo: #22282b;
-  --testo-chiaro: #59656a;
-  --linea: #c3ced0;
-  --principale: #b5402a;
+  --sfondo: #fff5e6;      /* carta chiara: bottoni, finestre, foglietti */
+  --palco: #f3dfc6;       /* carta più scura: dietro i capi nelle griglie */
+  --testo: #33231f;
+  --testo-chiaro: #614a41;
+  --linea: #c9ab91;
+  --principale: #6f152c;  /* bordeaux */
+  --a-mano: "Courgette", "Segoe Script", cursive;
 }
 
 /* REGOLE GENERALI */
@@ -22,7 +23,20 @@ body {
   font-size: 17px;
   line-height: 1.45;
   color: var(--testo);
-  background-color: var(--sfondo);
+  background-color: #e3c3a8;
+}
+
+/* Lo sfondo ad acquerello resta fermo mentre la pagina scorre */
+body::before {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  top: 0;
+  left: 50%;
+  width: min(100%, 560px);
+  height: 100lvh;
+  transform: translateX(-50%);
+  background: #fbe8d4 url("../img/sfondo.webp") center / 100% 100% no-repeat;
 }
 
 button, input, select, .bottone-file {
@@ -34,6 +48,9 @@ button, input, select, .bottone-file {
   border-radius: 24px;
   background-color: var(--sfondo);
 }
+
+/* Titoli e bottoni sono scritti a mano, i testi da leggere no */
+h1, h2, h3, nav button, .bottoni button, .bottone-file, button.principale, .scelta, .cartellino { font-family: var(--a-mano); font-weight: 400; }
 
 button, .bottone-file, summary { cursor: pointer; }
 button:disabled { opacity: 0.45; cursor: default; }
@@ -47,43 +64,68 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 .nascosto { display: none !important; }
 
 .principale {
-  color: #ffffff;
+  color: #fff5e6;
   background-color: var(--principale);
   border-color: var(--principale);
 }
 
 .messaggio, .aiuto { color: var(--testo-chiaro); }
-.messaggio { margin: 12px 0; }
+.messaggio { margin: 12px 0; padding: 10px 14px; border-radius: 16px; background-color: rgba(255, 245, 230, 0.88); }
 .messaggio:empty { display: none; }
 .aiuto { font-size: 15px; margin-top: 6px; }
 .bottoni { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
-h2 { font-size: 26px; font-weight: 700; line-height: 1.15; }
+h2 { font-size: 26px; line-height: 1.2; }
 
-/* MENU */
-header { max-width: 1040px; margin: 0 auto; padding: 14px 16px 6px; }
-nav { display: flex; gap: 20px; }
+/* TITOLO */
+header { padding: calc(12px + env(safe-area-inset-top)) 16px 4px; text-align: center; }
+h1 { display: inline-flex; align-items: center; gap: 8px; font-size: 38px; line-height: 1.2; }
+h1 svg { width: 30px; transform: rotate(8deg); }
+h1 svg, .cuore svg, .bottone-menu svg { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+
+/* MENU: fisso in basso. env() lascia libera la barra dell'iPhone */
+nav {
+  position: fixed;
+  z-index: 20;
+  bottom: 0;
+  left: 50%;
+  width: min(100%, 560px);
+  transform: translateX(-50%);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+  border-radius: 24px 24px 0 0;
+  background-color: var(--sfondo);
+  box-shadow: 0 -4px 16px rgba(74, 32, 22, 0.2);
+}
 
 .bottone-menu {
-  padding: 0;
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  padding: 7px 4px 8px;
   border: 0;
-  border-radius: 0;
-  font-size: 24px;
-  font-weight: 700;
-  color: #7b878b;
+  border-radius: 26px;
+  font-size: 17px;
+  line-height: 1.2;
   background: none;
 }
 
-.bottone-menu.attivo { color: var(--testo); }
+.bottone-menu svg { height: 25px; }
+.bottone-menu.attivo { color: #fff5e6; background-color: var(--principale); }
 
 /* MAIN */
-main { max-width: 1040px; margin: 0 auto; padding: 0 16px 48px; }
+main { max-width: 560px; margin: 0 auto; padding: 0 16px calc(112px + env(safe-area-inset-bottom)); }
 
 form label { display: grid; gap: 4px; font-size: 15px; color: var(--testo-chiaro); }
 form label input, form label select { width: 100%; font-size: 17px; color: var(--testo); }
 
 summary { padding: 8px 0 12px; color: var(--testo-chiaro); }
-#form-outfit { display: grid; gap: 14px; padding-bottom: 18px; }
+#oggi > details { width: fit-content; margin: 2px auto 0; border-radius: 22px; background-color: rgba(255, 245, 230, 0.9); }
+#oggi > details[open] { width: auto; margin-bottom: 12px; }
+#oggi summary { min-height: 44px; padding: 9px 18px; text-align: center; color: var(--testo); }
+#form-outfit { display: grid; gap: 14px; padding: 6px 16px 18px; }
 
 /* OUTFIT: si scorre di lato, uno per volta */
 #lista-outfit {
@@ -100,7 +142,7 @@ summary { padding: 8px 0 12px; color: var(--testo-chiaro); }
   scroll-snap-align: start;
   display: grid;
   align-content: start;
-  gap: 18px;
+  gap: 4px;
 }
 
 /* IL PALCO: i capi sono messi uno sull'altro come se fossero indossati.
@@ -108,13 +150,16 @@ summary { padding: 8px 0 12px; color: var(--testo-chiaro); }
 .palco {
   position: relative;
   width: 100%;
-  max-width: 520px;
+  max-width: clamp(270px, calc((100svh - 372px) / 1.38), 420px); /* così 'Lo metto oggi' si vede senza scorrere */
   margin: 0 auto;
   aspect-ratio: 100 / 138;
-  border-radius: 20px;
-  background-color: var(--palco);
-  overflow: hidden;
 }
+
+/* Due segni a penna, dove c'è posto */
+.palco::before, .palco::after { content: ""; position: absolute; background: center / contain no-repeat; }
+.palco::before { top: 36%; left: 5%; width: 11%; height: 9%; transform: rotate(-9deg); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M15 28C8 20 3 15 5 9c2-5 8-5 11 1 2-7 9-8 11-3 2 6-5 12-12 21z' fill='none' stroke='%2333231f' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E"); }
+.palco::after { top: 10%; right: 5%; width: 12%; height: 10%; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M4 16L10 3M9 20L22 11M12 26L27 24' fill='none' stroke='%2333231f' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E"); }
+.palco.con-giacca::before, .palco.con-giacca::after, .palco.con-strato::before, .palco.con-strato::after { display: none; }
 
 /* Ogni pezzo è un bottone invisibile: toccandolo si cambia quel capo */
 .palco .pezzo {
@@ -133,7 +178,7 @@ summary { padding: 8px 0 12px; color: var(--testo-chiaro); }
   height: 100%;
   object-fit: contain;
   object-position: inherit;
-  filter: drop-shadow(0 3px 5px rgba(34, 40, 43, 0.22));
+  filter: drop-shadow(0 3px 5px rgba(70, 35, 20, 0.22));
 }
 
 
@@ -174,58 +219,88 @@ summary { padding: 8px 0 12px; color: var(--testo-chiaro); }
   place-items: center;
   padding: 12px;
   text-align: center;
-  border: 2px dashed #7d8d91;
+  border: 2px dashed #a58467;
   border-radius: 16px;
-  color: #46545a;
+  color: #614a41;
 }
 
 .posto-vuoto.sopra { top: 6%; left: 20%; width: 60%; height: 36%; }
 .posto-vuoto.pantalone { top: 53%; left: 29%; width: 32%; height: 40%; z-index: 1; }
 .posto-vuoto.scarpe { bottom: 3%; left: 62%; width: 34%; height: 21%; padding: 4px; }
 
-.testi-outfit { display: grid; gap: 14px; align-content: start; }
-.aiuto-palco { text-align: center; font-size: 15px; color: var(--testo-chiaro); margin-top: 8px; }
-.testi-outfit ul { padding-left: 20px; color: var(--testo-chiaro); }
+.testi-outfit { display: grid; gap: 10px; align-content: start; }
+.aiuto-palco { width: fit-content; margin: 2px auto; padding: 2px 12px; border-radius: 14px; font-size: 15px; color: var(--testo-chiaro); background-color: rgba(255, 245, 230, 0.75); }
+.testi-outfit ul { padding: 12px 16px 12px 34px; border-radius: 18px; background-color: rgba(255, 245, 230, 0.9); }
+.testi-outfit .messaggio { margin: 0; }
+.testi-outfit .bottoni button { flex: 1 1 auto; font-size: 18px; }
+.testi-outfit .bottoni .largo { flex-basis: 100%; min-height: 56px; border-radius: 28px; font-size: 22px; }
+
+/* Il foglietto strappato con il nome dell'outfit */
+.foglietto {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 96px;
+  margin: 0 -6px;
+  padding: 15px 20px 20px 30px;
+  background: url("../img/foglietto.webp") center / 100% 100% no-repeat;
+}
+
+.foglietto h2 { flex: 1; font-size: 23px; line-height: 1.22; text-align: center; text-wrap: balance; }
+.cuore { flex-shrink: 0; display: grid; place-items: center; width: 48px; padding: 0; border: 0; background: none; }
+.cuore svg { width: 31px; transform: rotate(6deg); }
+.cuore.pieno { opacity: 1; }
+.cuore.pieno svg { fill: var(--principale); stroke: var(--principale); }
 
 #frecce { justify-content: space-between; margin-top: 16px; }
+#frecce span { padding: 4px 12px; border-radius: 14px; background-color: rgba(255, 245, 230, 0.88); }
 
 /* ARMADIO */
-/* Il mobile: cornice di legno, dentro lo sfondo chiaro su cui risaltano i capi */
+/* Il mobile: in cima la mensola con la pianta, ai lati i montanti di legno chiaro */
 #lista-capi {
-  --legno: #8b6547;
-  --legno-scuro: #6f4f37;
-  --legno-chiaro: #a67c5a;
+  --legno: #e0bd9a;
+  --parete: #a07a59;
+  --asse: url("../img/asse.webp") center / 100% 100% no-repeat;
   margin-bottom: 28px;
-  border: 10px solid var(--legno);
-  border-radius: 10px;
-  background-color: var(--legno);
-  box-shadow: 0 10px 24px rgba(34, 40, 43, 0.22);
+  border: solid var(--legno);
+  border-width: 0 6px 8px;
+  border-radius: 6px;
+  background-color: var(--parete);
+  box-shadow: 0 10px 24px rgba(74, 32, 22, 0.35);
+}
+
+#lista-capi::before {
+  content: "";
+  display: block;
+  margin: 0 -6px;
+  aspect-ratio: 892 / 184;
+  border-radius: 6px 6px 0 0;
+  background: url("../img/mensola.webp") center / 100% 100% no-repeat;
 }
 
 #lista-capi:empty { display: none; }
 
-.scomparto { position: relative; background: linear-gradient(#b9c5c6, var(--palco) 70px); }
-
-.mensola {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  min-height: 48px;
-  padding: 2px 4px 2px 6px;
-  color: #ffffff;
-  background: linear-gradient(var(--legno-chiaro), var(--legno) 5px, var(--legno) calc(100% - 4px), var(--legno-scuro));
+/* Ogni scomparto finisce con la sua asse. L'ombra sta in alto, sotto l'asse di sopra */
+.scomparto {
+  position: relative;
+  color: #fff5e6;
+  background: linear-gradient(#6b4a31, transparent 34px), linear-gradient(90deg, rgba(74, 45, 26, 0.45), transparent 9%, transparent 91%, rgba(74, 45, 26, 0.45)), var(--parete);
 }
 
-.mensola h2 { font-size: 18px; font-weight: 600; }
-.mensola button { flex-shrink: 0; min-height: 44px; padding: 4px 10px; border: 0; font-size: 15px; text-decoration: underline; text-underline-offset: 3px; background: none; }
-.mensola button:focus-visible { outline-color: #ffffff; outline-offset: -3px; }
+.scomparto:not(:last-child)::after { content: ""; display: block; height: 14px; background: var(--asse); }
+
+.mensola { display: flex; justify-content: space-between; align-items: center; gap: 8px; height: 50px; padding: 4px 4px 0 12px; }
+.mensola h2 { font-size: clamp(16px, 4.9vw, 20px); white-space: nowrap; text-shadow: 0 1px 2px #3b2314; }
+.mensola button { flex-shrink: 0; min-height: 44px; padding: 4px 10px; border: 0; font-size: 15px; text-decoration: underline; text-underline-offset: 3px; text-shadow: 0 1px 2px #3b2314; background: none; }
+.mensola button:focus-visible { outline-color: #fff5e6; outline-offset: -3px; }
 
 /* La fila scorre di lato e si ferma sempre con un capo al centro.
    Lo spazio ai bordi permette di centrare anche il primo e l'ultimo. */
 .fila {
   --passo: 78px;
   position: relative;
+  isolation: isolate; /* i capi restano sotto il menu, qualunque z-index abbiano */
   display: flex;
   padding: 0 calc(50% - var(--passo) / 2);
   overflow-x: auto;
@@ -237,17 +312,18 @@ summary { padding: 8px 0 12px; color: var(--testo-chiaro); }
 
 .fila::-webkit-scrollbar { display: none; }
 
-/* L'asta di metallo */
-.asta .fila { height: 262px; }
+/* L'asta di ottone */
+.asta .fila { height: 258px; }
 .asta::before {
   content: "";
   position: absolute;
-  top: 64px;
-  left: 0;
-  right: 0;
+  top: 66px;
+  left: 5px;
+  right: 5px;
   height: 9px;
-  background: linear-gradient(#8f9698, #eef2f2 35%, #7c8385);
-  box-shadow: 0 3px 4px rgba(34, 40, 43, 0.25);
+  border-radius: 5px;
+  background: linear-gradient(#8a5f22, #e8c170 32%, #b07c30 65%, #5f3d12);
+  box-shadow: 0 4px 5px rgba(50, 26, 10, 0.45);
 }
 
 .posto {
@@ -294,32 +370,49 @@ summary { padding: 8px 0 12px; color: var(--testo-chiaro); }
   height: 205px;
   object-fit: contain;
   object-position: top;
-  filter: drop-shadow(0 5px 5px rgba(34, 40, 43, 0.28)) brightness(calc(1 - var(--lontano) * 0.1));
+  filter: drop-shadow(0 5px 5px rgba(70, 35, 20, 0.28)) brightness(calc(1 - var(--lontano) * 0.1));
 }
 
-.cartellino { min-height: 38px; padding: 4px 12px 12px; font-weight: 500; line-height: 1.25; text-align: center; }
+/* Il cartellino di carta, appeso con un filo */
+.cartellino {
+  position: relative;
+  width: fit-content;
+  max-width: 86%;
+  margin: 2px auto 14px;
+  padding: 6px 16px 8px;
+  border-radius: 11px;
+  font-size: 18px;
+  line-height: 1.2;
+  text-align: center;
+  color: var(--testo);
+  background-color: var(--sfondo);
+  box-shadow: 0 3px 6px rgba(50, 26, 10, 0.4);
+}
+
+.cartellino::before { content: ""; position: absolute; bottom: 100%; left: 50%; width: 2px; height: 14px; background-color: #d9ab5a; }
 .nome-posto { display: none; }
 
-/* Il ripiano: i capi sono appoggiati, non girano */
-.ripiano .fila { --passo: 112px; height: 128px; }
-.ripiano .posto { height: 128px; }
+/* Il ripiano: i capi sono appoggiati sull'asse, non girano */
+.ripiano .fila { --passo: 112px; height: 142px; background: url("../img/asse.webp") bottom / 100% 14px no-repeat; }
+.ripiano .posto { height: 131px; }
 .ripiano .appeso { top: auto; bottom: 0; width: 108px; height: 112px; margin-left: -54px; transform: scale(calc(1 - var(--lontano) * 0.1)); transform-origin: 50% 100%; }
 .ripiano .appeso img { top: 0; height: 100%; object-position: bottom; }
-.ripiano .cartellino { min-height: 0; padding: 6px 12px; color: #ffffff; background: linear-gradient(var(--legno-chiaro), var(--legno) 5px); }
+.ripiano .cartellino { margin-top: 12px; }
+.ripiano .cartellino::before { height: 12px; }
 
 /* "Vedi tutti": gli stessi capi uno accanto all'altro */
 .aperto::before, .aperto .gruccia, .aperto .cartellino { display: none; }
 .aperto .fila { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 16px 8px; height: auto; padding: 16px 8px; overflow: visible; }
 .aperto .posto { height: auto; }
 .aperto .appeso { position: static; display: block; width: auto; height: auto; margin: 0; transform: none; }
-.aperto .appeso img { position: static; height: auto; aspect-ratio: 4 / 5; object-position: center; filter: drop-shadow(0 3px 4px rgba(34, 40, 43, 0.22)); }
+.aperto .appeso img { position: static; height: auto; aspect-ratio: 4 / 5; object-position: center; filter: drop-shadow(0 3px 4px rgba(70, 35, 20, 0.22)); }
 .aperto .nome-posto { display: block; margin-top: 6px; font-size: 15px; line-height: 1.25; overflow-wrap: anywhere; }
 
 .bottone-file { display: inline-flex; align-items: center; position: relative; }
 .bottone-file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 
 /* AGGIUNGI */
-#form-capo { max-width: 560px; padding-top: 10px; }
+#form-capo { padding: 18px 16px; border-radius: 24px; background-color: rgba(255, 245, 230, 0.94); }
 #form-capo h2 { font-size: 22px; margin-top: 10px; }
 h3 { font-size: 18px; line-height: 1.25; }
 
@@ -361,7 +454,7 @@ form label.bottone-file input { width: 100%; }
   padding: 16px;
   border-radius: 20px;
   background-color: var(--palco);
-  color: #46545a;
+  color: #614a41;
 }
 
 .anteprima img { max-width: 100%; max-height: 268px; }
@@ -379,7 +472,7 @@ dialog {
   overflow-y: auto;
 }
 
-dialog::backdrop { background-color: rgba(34, 40, 43, 0.55); }
+dialog::backdrop { background-color: rgba(51, 25, 20, 0.6); }
 dialog h2 { font-size: 24px; }
 #form-modifica { display: grid; gap: 16px; }
 #form-modifica .anteprima { height: 220px; }
@@ -403,12 +496,3 @@ dialog h2 { font-size: 24px; }
 }
 
 .scelta img { width: 100%; aspect-ratio: 1; padding: 8px; object-fit: contain; border-radius: 14px; background-color: var(--palco); }
-
-/* SCHERMI GRANDI */
-@media (min-width: 800px) {
-  #form-outfit { grid-template-columns: repeat(3, 1fr); }
-  #form-outfit .bottoni { grid-column: 1 / -1; }
-  .outfit { grid-template-columns: 520px 1fr; gap: 40px; align-items: center; }
-  .testi-outfit { align-content: center; }
-  h2 { font-size: 34px; }
-}

@@ -138,7 +138,7 @@ Una tuta sono due capi con la stessa scritta in `completo`. Lo stylist con `elen
 - **outfit.js**: un outfit salvato è un oggetto con gli **id** dei capi (`comprimiOutfit`), non una copia dei capi. Se cambi un disegno, cambia anche nei preferiti. `ricostruisciOutfit` fa il contrario.
 - **calendario.js**: i giorni passati stanno in `storico`, quelli futuri in `piani`, un oggetto con la data come chiave.
 - **riscopri.js**: `contaUso` conta quante volte hai messo ogni capo. `trovaMancanze` prova 24 capi inventati con le stesse funzioni di "Lo compro?".
-- **valigia.js**: è un algoritmo *goloso*: ogni giorno prende la scelta migliore in quel momento, dove un capo nuovo da portare costa punti.
+- **valigia.js**: una regola fissa e poi i punti. La regola: finché c'è una maglia non ancora usata, non se ne ripete una. Solo tra gli outfit rimasti si guarda quanto pesano le cose da portare.
 - **chiedi.js**: lo stylist prepara un elenco numerato e Google risponde solo con dei numeri. Così l'AI capisce la richiesta, ma le regole di stile restano le nostre.
 
 ## Lo stile (style.css e cartella img)

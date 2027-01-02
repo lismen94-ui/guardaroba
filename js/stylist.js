@@ -16,6 +16,9 @@ const scarpeAdatte = {
   chino: ['sneakers', 'sandali', 'stivaletti', 'mocassini', 'ballerine', 'tacchi', 'scarpeEleganti'],
   pantaloneElegante: ['stivaletti', 'mocassini', 'ballerine', 'tacchi', 'scarpeEleganti'],
   pantaloneSportivo: ['sneakers'],
+  leggings: ['sneakers', 'stivali', 'stivaletti', 'anfibi', 'ballerine'],
+  salopette: ['sneakers', 'sandali', 'stivaletti', 'anfibi', 'ballerine'],
+  tutina: ['sneakers', 'sandali', 'stivaletti', 'ballerine'],
   pantaloncini: ['sneakers', 'sandali', 'mocassini', 'ballerine'],
   gonna: ['sneakers', 'sandali', 'stivali', 'stivaletti', 'anfibi', 'mocassini', 'ballerine', 'tacchi'],
   gonnaElegante: ['stivaletti', 'stivali', 'ballerine', 'tacchi', 'sandali'],
@@ -28,7 +31,9 @@ const scarpeAdatte = {
 const sopraAdatti = {
   pantaloneElegante: ['camicia', 'top', 'polo', 'maglione', 'dolcevita', 'cardigan'],
   gonnaElegante: ['camicia', 'top', 'maglione', 'dolcevita', 'cardigan', 'tshirt'],
-  pantaloneSportivo: ['felpa', 'giaccaTuta', 'tshirt', 'top']
+  pantaloneSportivo: ['felpa', 'giaccaTuta', 'tshirt', 'top'],
+  leggings: ['felpa', 'giaccaTuta', 'tshirt', 'maglione', 'cardigan', 'body'],
+  salopette: ['tshirt', 'camicia', 'body', 'top', 'maglione', 'dolcevita', 'polo']
 };
 
 // Per le parti sopra sportive, le scarpe ammesse: niente tacchi sotto una felpa
@@ -62,6 +67,13 @@ const regoleModelli = {
   midi: { sopraAmpio: false, scarpeMigliori: ['stivali', 'tacchi', 'anfibi'], motivo: 'Lunghezza midi e scarpa decisa: la gamba non si accorcia.' },
   lunga: { sopraAmpio: false, scarpeMigliori: ['sandali', 'sneakers', 'stivaletti'], motivo: 'Lungo sotto, semplice sopra: funziona.' }
 };
+
+/*
+  Le eccezioni per i bambini: le scarpe da ginnastica vanno con tutto,
+  e certi abbinamenti che su un adulto stonano su di loro sono allegri.
+*/
+const scarpePerBambini = ['sneakers'];
+const sopraPerBambini = ['tshirt', 'body', 'maglione', 'cardigan', 'polo', 'camicia'];
 
 // # Funzioni di supporto
 
@@ -137,7 +149,7 @@ const trovaFamigliaDiFondo = (capo) => trovaFamiglia({ tipo: capo.tipo, colore: 
 const verificaScarpe = (outfit) => {
   const sotto = trovaSotto(outfit);
   const regole = regoleModelli[sotto.modello] || {};
-  const ammesse = [...scarpeAdatte[sotto.tipo], ...(regole.scarpeInPiu || [])];
+  const ammesse = [...scarpeAdatte[sotto.tipo], ...(regole.scarpeInPiu || []), ...(perBambino ? scarpePerBambini : [])];
   if (!ammesse.includes(outfit.scarpe.tipo)) {
     return false;
   }
@@ -145,6 +157,10 @@ const verificaScarpe = (outfit) => {
   const scarpeSportive = scarpeConSportivi[outfit.sopra.tipo];
   if (scarpeSportive && !scarpeSportive.includes(outfit.scarpe.tipo)) {
     return false;
+  }
+
+  if (perBambino) {
+    return true; // del colore delle scarpe si occupa controllaScarpe, con i punti
   }
 
   const coloreScarpe = trovaFamiglia(outfit.scarpe);
@@ -185,6 +201,9 @@ const verificaAccesi = (capi) => {
   const accesi = trovaAccesi(capi);
   if (accesi.length === 0) {
     return true;
+  }
+  if (perBambino) {
+    return accesi.length <= 2;
   }
   if (accesi.length > 2 || capi.some((capo) => trovaFamiglia(capo) === 'multicolore')) {
     return false;
@@ -269,7 +288,7 @@ const verificaOutfit = (outfit, temperatura) => {
   const daConfrontare = elencaDaConfrontare(outfit);
   const scarpeDiCompleto = trovaCompagnoCompleto(outfit) && trovaFamiglia(outfit.scarpe) === 'multicolore';
   // Le scarpe di più colori con un completo le ha già accettate verificaScarpe
-  const capiColorati = scarpeDiCompleto ? daConfrontare.filter((capo) => capo !== outfit.scarpe) : daConfrontare;
+  const capiColorati = scarpeDiCompleto || perBambino ? daConfrontare.filter((capo) => capo !== outfit.scarpe) : daConfrontare;
 
   if (capiColorati.filter((capo) => capo.fantasia !== 'tintaUnita').length > 1) {
     return false;
@@ -288,7 +307,8 @@ const verificaOutfit = (outfit, temperatura) => {
 
   const sopraAmmessi = sopraAdatti[tipoPantalone];
   const sopraDelCompleto = trovaCompagnoCompleto(outfit) === outfit.sopra;
-  if (sopraAmmessi && !sopraDelCompleto && !sopraAmmessi.includes(outfit.sopra.tipo)) {
+  const concessoAiBambini = perBambino && sopraPerBambini.includes(outfit.sopra.tipo);
+  if (sopraAmmessi && !sopraDelCompleto && !concessoAiBambini && !sopraAmmessi.includes(outfit.sopra.tipo)) {
     return false;
   }
 
@@ -375,6 +395,11 @@ const controllaScarpe = (outfit) => {
   const scarpe = trovaFamiglia(outfit.scarpe);
   // Di un pantalone o gonna decorati qui conta solo il colore di fondo
   const pantalone = trovaFamigliaDiFondo(trovaSotto(outfit));
+
+  // Scarpe vivaci per i bambini: vanno bene, ma meglio se il resto è tranquillo
+  if (perBambino && ['multicolore', 'acceso'].includes(scarpe)) {
+    return creaEsito(trovaAccesi(elencaCapi(outfit)).length > 1 ? -8 : 3, 'Scarpe allegre con il resto più tranquillo.');
+  }
 
   if (scarpe === 'multicolore' && trovaCompagnoCompleto(outfit)) {
     return creaEsito(-8);

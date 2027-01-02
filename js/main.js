@@ -42,6 +42,7 @@ const inputColore = document.getElementById('colore-capo');
 const selectFantasia = document.getElementById('fantasia-capo');
 const selectVestibilita = document.getElementById('vestibilita-capo');
 const selectModello = document.getElementById('modello-capo');
+const inputTaglia = document.getElementById('taglia-capo');
 const inputDescrizione = document.getElementById('descrizione-capo');
 const bottoniMetodo = document.querySelectorAll('.bottone-metodo');
 const inputFotoCondividere = document.getElementById('foto-da-condividere');
@@ -76,6 +77,7 @@ const modificaColore = document.getElementById('modifica-colore');
 const modificaFantasia = document.getElementById('modifica-fantasia');
 const modificaVestibilita = document.getElementById('modifica-vestibilita');
 const modificaModello = document.getElementById('modifica-modello');
+const modificaTaglia = document.getElementById('modifica-taglia');
 const modificaStagione = document.getElementById('modifica-stagione');
 const modificaCompleto = document.getElementById('modifica-completo');
 const modificaDescrizione = document.getElementById('modifica-descrizione');
@@ -308,6 +310,7 @@ const apriModifica = (capo) => {
   modificaDescrizione.value = capo.descrizione || '';
   aggiornaMenuCompleto(); // completi.js
   aggiornaMenuStagione(capo.stagione || '');
+  modificaTaglia.value = capo.taglia || '';
   messaggioModifica.textContent = '';
   ricordaNomeAutomatico();
   finestraModifica.showModal();
@@ -321,6 +324,7 @@ const leggiFormModifica = () => {
     colore: modificaColore.value,
     fantasia: modificaFantasia.value,
     vestibilita: modificaVestibilita.value,
+    taglia: modificaTaglia.value.trim(),
     modello: modificaModello.value,
     stagione: modificaStagione.value,
     descrizione: modificaDescrizione.value.trim(),
@@ -863,6 +867,13 @@ const mostraIncompleto = (mancanti) => {
   const bottone = creaBottone('Aggiungi un capo', () => mostraSezione('aggiungi'));
   bottone.className = 'principale';
   testi.append(titolo, spiegazione, bottone);
+  // Chi apre l'app per la prima volta può dire chi è: cambiano occasioni e valigia
+  if (dati.capi.length === 0 && trovaPersona().nome === 'Io') {
+    testi.append(creaBottone('Dimmi chi sei', () => {
+      apriPersone();
+      apriFormPersona(trovaPersona());
+    }));
+  }
   scheda.append(palco, testi);
   listaOutfit.append(scheda);
 };
@@ -1006,6 +1017,7 @@ const leggiFormCapo = () => {
     colore: inputColore.value,
     fantasia: selectFantasia.value,
     vestibilita: selectVestibilita.value,
+    taglia: inputTaglia.value.trim(),
     modello: selectModello.value,
     descrizione: inputDescrizione.value.trim(),
     disegno: disegnoPronto
@@ -1348,7 +1360,7 @@ const esportaDati = async () => {
   }
 
   const nomeFile = `guardaroba-${calcolaOggi()}.json`;
-  const file = new File([JSON.stringify(dati)], nomeFile, { type: 'application/json' });
+  const file = new File([JSON.stringify(await preparaCopia())], nomeFile, { type: 'application/json' });
 
   if (verificaIphone() && navigator.canShare && navigator.canShare({ files: [file] })) {
     try {
@@ -1384,14 +1396,16 @@ const importaDati = async () => {
 
   try {
     const datiImportati = JSON.parse(await file.text());
-    if (!verificaDati(datiImportati)) {
+    if (datiImportati && Array.isArray(datiImportati.armadi)) {
+      await ripristinaPersone(datiImportati); // una copia con più persone
+    } else if (!verificaDati(datiImportati)) {
       messaggioArmadio.textContent = 'Questo file non è una copia valida del guardaroba.';
-    } else if (confirm('La copia sostituirà tutto l\'armadio attuale. Continuare?')) {
+    } else if (confirm(`La copia sostituirà l'armadio aperto adesso (${trovaPersona().nome}). Continuare?`)) {
       dati = datiImportati;
       dati.daCopiare = 0; // questa copia esiste già
       archivioPronto = true;
       // I disegni della copia vincono su quelli già salvati
-      if (!await salvaEStampa(dati.capi.map((capo) => capo.id))) {
+      if (!await salvaEStampa(elencaConDisegno(dati).map((capo) => capo.id))) {
         return;
       }
       proponiOutfit();
@@ -1470,6 +1484,22 @@ modificaVestibilita.innerHTML = selectVestibilita.innerHTML;
 aggiornaMenuModelli(selectModello, '');
 
 /*
+  apriArmadio: legge l'armadio della persona scelta e aggiorna tutta la pagina.
+  La usano l'avvio e il cambio di persona.
+*/
+const apriArmadio = async () => {
+  dati = await leggiDati();
+  archivioPronto = true;
+  await collegaEvidenti(); // completi.js
+  stampaArmadio();
+  proponiOutfit();
+  aggiornaPromemoria();
+  stampaPensati(); // shopping.js
+  await segnaInizio(); // riscopri.js
+  stampaPromemoriaOggi(); // calendario.js
+};
+
+/*
   avviaApp
 
   STEPS
@@ -1481,15 +1511,8 @@ const avviaApp = async () => {
   aggiornaChiave();
   mostraAvvisoInstallazione();
   try {
-    dati = await leggiDati();
-    archivioPronto = true;
-    await collegaEvidenti(); // completi.js
-    stampaArmadio();
-    proponiOutfit();
-    aggiornaPromemoria();
-    stampaPensati(); // shopping.js
-    await segnaInizio(); // riscopri.js
-    stampaPromemoriaOggi(); // calendario.js
+    await preparaPersone(); // persone.js
+    await apriArmadio();
   } catch (errore) {
     console.warn('Armadio non leggibile.', errore);
     messaggioOggi.textContent = 'Non riesco ad aprire l\'armadio. Chiudi e riapri l\'app. Se usi la navigazione in incognito, esci: lì non si può salvare.';

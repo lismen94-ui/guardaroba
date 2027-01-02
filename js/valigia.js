@@ -127,9 +127,17 @@ const calcolaVoci = (valigia, giorni) => {
   const quanti = giorni.length;
   const conCalze = giorni.filter((giorno) => !['sandali', 'ballerine'].includes(giorno.outfit.scarpe.tipo)).length;
   const trovaNomi = (tipo) => dati.capi.filter((capo) => capo.tipo === tipo).slice(0, 2).map((capo) => capo.nome.toLowerCase()).join(' o ');
-  const voci = [{ nome: 'Mutande', dettaglio: `${quanti + 1}` }, { nome: 'Reggiseni', dettaglio: `${Math.ceil(quanti / 3) + 1}` }];
+  const persona = trovaPersona();
+  const eta = calcolaEta(persona);
+  const bambino = persona.tipo === 'bambino';
+  const piccolo = bambino && eta !== null && eta < 3;
+  const scorta = bambino ? 2 : 1; // i bambini si sporcano di più
+  const voci = [piccolo ? { nome: 'Pannolini', dettaglio: `${quanti * 6}` } : { nome: 'Mutande', dettaglio: `${quanti + scorta}` }];
+  if (persona.tipo === 'donna') {
+    voci.push({ nome: 'Reggiseni', dettaglio: `${Math.ceil(quanti / 3) + 1}` });
+  }
   if (conCalze > 0) {
-    voci.push({ nome: 'Calze', dettaglio: `${conCalze + 1} paia` });
+    voci.push({ nome: 'Calze', dettaglio: `${conCalze + scorta} paia` });
   }
   if (quanti > 1) {
     voci.push({ nome: 'Pigiama', dettaglio: trovaNomi('pigiama') });
@@ -140,7 +148,13 @@ const calcolaVoci = (valigia, giorni) => {
   if (valigia.temperatura <= 5) {
     voci.push({ nome: 'Guanti e cappello', dettaglio: '' });
   }
-  ['Spazzolino e dentifricio', 'Trucchi e creme', 'Caricatore', 'Medicine', 'Documenti'].forEach((nome) => voci.push({ nome: nome, dettaglio: '' }));
+  const perTutti = ['Spazzolino e dentifricio', 'Medicine', 'Documenti'];
+  const perPersona = {
+    donna: ['Trucchi e creme', 'Caricatore'],
+    uomo: ['Rasoio', 'Caricatore'],
+    bambino: piccolo ? ['Salviette', 'Ciuccio o pupazzo', 'Cambio completo in borsa'] : ['Un gioco o un libro', 'Cambio completo in borsa']
+  };
+  [...perTutti, ...perPersona[persona.tipo]].forEach((nome) => voci.push({ nome: nome, dettaglio: '' }));
 
   const { aggiunte = [], tolte = [] } = dati.vociValigia || {};
   aggiunte.forEach((nome) => voci.push({ nome: nome, dettaglio: '' }));
@@ -239,8 +253,8 @@ const creaModuloValigia = () => {
     <label>Parti il <input type="date" name="partenza" required></label>
     <label>Quanti giorni stai via? <input type="number" name="giorni" min="1" max="14" value="4" required></label>
     <label>Quanti gradi ci saranno? <input type="number" name="temperatura" min="-15" max="45" required></label>
-    <label>Quante cene o serate? <input type="number" name="cene" min="0" max="14" value="1" required></label>
-    <label>Di giorno <select name="lavoro"><option value="">Vacanza</option><option value="si">Lavoro</option></select></label>
+    <label>${perBambino ? 'Quante feste?' : 'Quante cene o serate?'} <input type="number" name="cene" min="0" max="14" value="1" required></label>
+    <label>Di giorno <select name="lavoro"><option value="">Vacanza</option><option value="si">${perBambino ? 'Scuola' : 'Lavoro'}</option></select></label>
     <button type="submit" class="principale">Prepara</button>`;
   const campi = modulo.elements;
   campi.partenza.value = calcolaOggi();

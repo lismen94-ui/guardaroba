@@ -8,6 +8,7 @@ const tipiCapo = [
   { id: 'top', etichetta: 'Top o canotta', nome: 'Top', genere: 'm', categoria: 'sopra', eleganza: 3, calore: 0 },
   { id: 'polo', etichetta: 'Polo', genere: 'f', categoria: 'sopra', eleganza: 3, calore: 1 },
   { id: 'camicia', etichetta: 'Camicia', genere: 'f', categoria: 'sopra', eleganza: 4, calore: 1 },
+  { id: 'body', etichetta: 'Body', genere: 'm', categoria: 'sopra', eleganza: 2, calore: 1 },
   { id: 'maglione', etichetta: 'Maglione', genere: 'm', categoria: 'sopra', eleganza: 3, calore: 3 },
   { id: 'dolcevita', etichetta: 'Dolcevita', genere: 'm', categoria: 'sopra', eleganza: 4, calore: 3 },
   { id: 'felpa', etichetta: 'Felpa', genere: 'f', categoria: 'sopra', eleganza: 1, calore: 3 },
@@ -17,12 +18,15 @@ const tipiCapo = [
   { id: 'chino', etichetta: 'Chino', genere: 'm', categoria: 'pantalone', eleganza: 3, calore: 2 },
   { id: 'pantaloneElegante', etichetta: 'Pantalone elegante', genere: 'm', categoria: 'pantalone', eleganza: 5, calore: 2 },
   { id: 'pantaloneSportivo', etichetta: 'Pantalone sportivo', genere: 'm', categoria: 'pantalone', eleganza: 1, calore: 2 },
+  { id: 'leggings', etichetta: 'Leggings', genere: 'mp', categoria: 'pantalone', eleganza: 1, calore: 2 },
+  { id: 'salopette', etichetta: 'Salopette', genere: 'f', categoria: 'pantalone', eleganza: 2, calore: 2 },
   { id: 'pantaloncini', etichetta: 'Pantaloncini', genere: 'mp', categoria: 'pantalone', eleganza: 1, calore: 0 },
   { id: 'gonna', etichetta: 'Gonna', genere: 'f', categoria: 'pantalone', eleganza: 3, calore: 1 },
   { id: 'gonnaElegante', etichetta: 'Gonna elegante', genere: 'f', categoria: 'pantalone', eleganza: 4, calore: 1 },
   { id: 'vestito', etichetta: 'Vestito', genere: 'm', categoria: 'vestito', eleganza: 3, calore: 3 },
   { id: 'vestitoElegante', etichetta: 'Vestito elegante', genere: 'm', categoria: 'vestito', eleganza: 5, calore: 3 },
   { id: 'tutaIntera', etichetta: 'Tuta intera', genere: 'f', categoria: 'vestito', eleganza: 3, calore: 3 },
+  { id: 'tutina', etichetta: 'Tutina', genere: 'f', categoria: 'vestito', eleganza: 1, calore: 3 },
   { id: 'sneakers', etichetta: 'Sneakers', genere: 'fp', categoria: 'scarpe', eleganza: 2, calore: 0 },
   { id: 'sandali', etichetta: 'Sandali', genere: 'mp', categoria: 'scarpe', eleganza: 3, calore: 0 },
   { id: 'stivali', etichetta: 'Stivali', genere: 'mp', categoria: 'scarpe', eleganza: 3, calore: 0 },
@@ -64,6 +68,25 @@ const occasioni = [
   { id: 'lavoro', etichetta: 'Lavoro', eleganzaIdeale: 3, eleganzaMinima: 2, scarpeVietate: [] },
   { id: 'cena', etichetta: 'Cena o serata', eleganzaIdeale: 3.8, eleganzaMinima: 2.8, scarpeVietate: ['sneakers', 'anfibi'] }
 ];
+
+/*
+  Le stesse tre occasioni per un bambino: cambiano nome e gusto, non l'id.
+  Così calendario, valigia e proposte funzionano senza sapere di chi è l'armadio.
+*/
+const occasioniAdulto = occasioni.map((occasione) => ({ ...occasione }));
+const occasioniBambino = [
+  { id: 'tempoLibero', etichetta: 'Gioco', eleganzaIdeale: 1.4, eleganzaMinima: 0, scarpeVietate: ['tacchi', 'scarpeEleganti'] },
+  { id: 'lavoro', etichetta: 'Scuola o asilo', eleganzaIdeale: 1.9, eleganzaMinima: 0, scarpeVietate: ['tacchi', 'scarpeEleganti', 'sandali'] },
+  { id: 'cena', etichetta: 'Festa', eleganzaIdeale: 3.2, eleganzaMinima: 2, scarpeVietate: [] }
+];
+
+// Di chi è l'armadio aperto adesso. Per i bambini lo stylist è meno severo
+let perBambino = false;
+const impostaRegole = (tipoPersona) => {
+  perBambino = tipoPersona === 'bambino';
+  const nuove = perBambino ? occasioniBambino : occasioniAdulto;
+  occasioni.forEach((occasione, numero) => Object.assign(occasione, nuove[numero]));
+};
 
 // # Le categorie, nell'ordine in cui compaiono nei menu
 const categorie = [

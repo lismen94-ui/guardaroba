@@ -76,7 +76,7 @@ const stampaRiscopri = () => {
       griglia.append(scelta);
     });
   pagina.append(titolo, aiuto, griglia);
-  contenutoIdee.append(dati.capi.length > 0 ? pagina : creaVuoto('L\'armadio è ancora vuoto.'));
+  contenutoIdee.append(dati.capi.length > 0 ? pagina : creaVuoto('L\'armadio è ancora vuoto.'), creaMessiDaParte());
 };
 
 // # Cosa mi manca?

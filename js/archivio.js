@@ -5,7 +5,15 @@
 const nomeArchivio = 'guardaroba';
 const chiaveVecchia = 'guardaroba-telefono'; // dove stavano i dati nella prima versione
 
+// # Di chi è l'armadio
+// Ogni persona ha il suo cassetto di dati. 'io' è il primo, quello che c'era già prima delle persone
+let idPersona = 'io';
+const trovaCassetto = (id) => (id === 'io' ? 'dati' : `dati-${id}`);
+
 // # Le funzioni
+
+// I disegni da salvare sono quelli dei capi in uso e di quelli messi da parte
+const elencaConDisegno = (dati) => [...dati.capi, ...(dati.daParte || [])];
 
 // daCopiare: quanti capi nuovi ci sono dall'ultima copia di sicurezza.
 // capi: i vestiti. voti: i punti dati alle coppie di capi. storico: gli outfit indossati.
@@ -68,11 +76,12 @@ const apriArchivio = () => {
 
   STEPS
   1 - Separa i disegni, che pesano, dal resto
-  2 - Salva solo i disegni nuovi o cambiati e togli quelli dei capi eliminati
+  2 - Salva solo i disegni nuovi o cambiati e togli quelli che non usa più nessuno,
+      nemmeno un'altra persona
   3 - Salva il resto
   4 - Aspetta che sia tutto scritto: o si salva tutto, o niente
 */
-const salvaDati = async (dati, disegniCambiati = []) => {
+const salvaDati = async (dati, disegniCambiati = [], id = idPersona) => {
   let archivio;
   try {
     archivio = await apriArchivio();
@@ -80,18 +89,29 @@ const salvaDati = async (dati, disegniCambiati = []) => {
     const fine = attendiTransazione(transazione);
     const disegni = transazione.objectStore('disegni');
 
-    const capiSenzaDisegno = dati.capi.map((capo) => ({ ...capo, disegno: '' }));
-    transazione.objectStore('altro').put({ ...dati, capi: capiSenzaDisegno }, 'dati');
+    const altro = transazione.objectStore('altro');
+    const togliDisegni = (capi) => capi.map((capo) => ({ ...capo, disegno: '' }));
+    const leggeri = { ...dati, capi: togliDisegni(dati.capi) };
+    if (dati.daParte) {
+      leggeri.daParte = togliDisegni(dati.daParte);
+    }
+    altro.put(leggeri, trovaCassetto(id));
+
+    // Gli id dei disegni usati dalle altre persone
+    const cassetti = (await attendiRichiesta(altro.getAllKeys())).filter((chiave) => chiave.startsWith('dati') && chiave !== trovaCassetto(id));
+    const armadiAltrui = await Promise.all(cassetti.map((chiave) => attendiRichiesta(altro.get(chiave))));
+    const miei = elencaConDisegno(dati);
+    const inUso = [miei, ...armadiAltrui.map(elencaConDisegno)].flat().map((capo) => capo.id);
 
     const idSalvati = await attendiRichiesta(disegni.getAllKeys());
-    dati.capi.forEach((capo) => {
+    miei.forEach((capo) => {
       if (!idSalvati.includes(capo.id) || disegniCambiati.includes(capo.id)) {
         disegni.put(capo.disegno, capo.id);
       }
     });
-    idSalvati.forEach((id) => {
-      if (!dati.capi.some((capo) => capo.id === id)) {
-        disegni.delete(id);
+    idSalvati.forEach((idDisegno) => {
+      if (!inUso.includes(idDisegno)) {
+        disegni.delete(idDisegno);
       }
     });
 
@@ -108,23 +128,26 @@ const salvaDati = async (dati, disegniCambiati = []) => {
 };
 
 // Legge dal database e rimette ogni disegno nel suo capo. null = non c'è ancora niente
-const leggiArchivio = async () => {
+const leggiArchivio = async (persona = idPersona) => {
   const archivio = await apriArchivio();
   try {
     const transazione = archivio.transaction(['disegni', 'altro'], 'readonly');
     const [dati, id, disegni] = await Promise.all([
-      attendiRichiesta(transazione.objectStore('altro').get('dati')),
+      attendiRichiesta(transazione.objectStore('altro').get(trovaCassetto(persona))),
       attendiRichiesta(transazione.objectStore('disegni').getAllKeys()),
       attendiRichiesta(transazione.objectStore('disegni').getAll())
     ]);
     if (!dati) {
       return null;
     }
-    dati.capi.forEach((capo) => {
+    elencaConDisegno(dati).forEach((capo) => {
       capo.disegno = disegni[id.indexOf(capo.id)];
     });
     // Un capo rimasto senza disegno non deve bloccare tutto l'armadio
     dati.capi = dati.capi.filter((capo) => capo.disegno);
+    if (dati.daParte) {
+      dati.daParte = dati.daParte.filter((capo) => capo.disegno);
+    }
     return dati;
   } finally {
     archivio.close();
@@ -151,8 +174,8 @@ const leggiVecchiDati = () => {
   4 - Se il database non funziona, lancia un errore: meglio fermarsi che
       mostrare un armadio vuoto e rischiare di salvarlo sopra quello vero
 */
-const leggiDati = async () => {
-  const salvati = await leggiArchivio();
+const leggiDati = async (persona = idPersona) => {
+  const salvati = await leggiArchivio(persona);
   if (salvati) {
     if (!verificaDati(salvati)) {
       throw new Error('dati rovinati');
@@ -160,7 +183,7 @@ const leggiDati = async () => {
     return salvati;
   }
 
-  const vecchi = leggiVecchiDati();
+  const vecchi = persona === 'io' ? leggiVecchiDati() : null;
   if (!vecchi) {
     return creaDatiVuoti();
   }
@@ -171,6 +194,44 @@ const leggiDati = async () => {
     }
   }
   return vecchi;
+};
+
+// # L'elenco delle persone: { attiva: id, elenco: [{ id, nome, tipo, nascita }] }
+const leggiPersone = async () => {
+  const archivio = await apriArchivio();
+  try {
+    return await attendiRichiesta(archivio.transaction('altro', 'readonly').objectStore('altro').get('persone'));
+  } finally {
+    archivio.close();
+  }
+};
+
+const salvaPersone = async (persone) => {
+  const archivio = await apriArchivio();
+  try {
+    const transazione = archivio.transaction('altro', 'readwrite');
+    const fine = attendiTransazione(transazione);
+    transazione.objectStore('altro').put(persone, 'persone');
+    await fine;
+    return true;
+  } catch (errore) {
+    console.warn('Persone non salvate.', errore);
+    return false;
+  } finally {
+    archivio.close();
+  }
+};
+
+const cancellaCassetto = async (id) => {
+  const archivio = await apriArchivio();
+  try {
+    const transazione = archivio.transaction('altro', 'readwrite');
+    const fine = attendiTransazione(transazione);
+    transazione.objectStore('altro').delete(trovaCassetto(id));
+    await fine;
+  } finally {
+    archivio.close();
+  }
 };
 
 // Chiede al browser di non cancellare i dati quando manca spazio

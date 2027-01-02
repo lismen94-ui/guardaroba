@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400;500;700&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="./css/style.css?v=10">
+  <link rel="stylesheet" href="./css/style.css?v=11">
 </head>
 
 <body>
@@ -203,11 +203,14 @@
   <!-- FINESTRA: MODIFICA DI UN CAPO -->
   <dialog id="finestra-modifica" aria-labelledby="titolo-modifica">
     <form id="form-modifica">
-      <h2 id="titolo-modifica">Modifica il capo</h2>
+      <h2 id="titolo-modifica"></h2>
       <div class="anteprima"><img id="modifica-disegno" alt=""></div>
-      <label class="bottone-file">Cambia il disegno
-        <input type="file" id="modifica-file" accept="image/*">
-      </label>
+      <div class="bottoni">
+        <button type="button" id="abbina-capo">Abbina questo capo</button>
+        <label class="bottone-file">Cambia il disegno
+          <input type="file" id="modifica-file" accept="image/*">
+        </label>
+      </div>
       <label>Che capo è?
         <select id="modifica-tipo" required></select>
       </label>
@@ -243,14 +246,15 @@
 
   <!-- L'ordine conta: ogni file usa le funzioni di quelli sopra.
        Dopo ogni modifica aumenta il numero dopo ?v=, qui e nel link al CSS: così i telefoni prendono i file nuovi -->
-  <script src="./js/dati.js?v=10"></script>
-  <script src="./js/colori.js?v=10"></script>
-  <script src="./js/nomi.js?v=10"></script>
-  <script src="./js/disegni.js?v=10"></script>
-  <script src="./js/gemini.js?v=10"></script>
-  <script src="./js/archivio.js?v=10"></script>
-  <script src="./js/stylist.js?v=10"></script>
-  <script src="./js/main.js?v=10"></script>
+  <script src="./js/dati.js?v=11"></script>
+  <script src="./js/colori.js?v=11"></script>
+  <script src="./js/nomi.js?v=11"></script>
+  <script src="./js/disegni.js?v=11"></script>
+  <script src="./js/gemini.js?v=11"></script>
+  <script src="./js/archivio.js?v=11"></script>
+  <script src="./js/stylist.js?v=11"></script>
+  <script src="./js/armadio.js?v=11"></script>
+  <script src="./js/main.js?v=11"></script>
 </body>
 
 </html>

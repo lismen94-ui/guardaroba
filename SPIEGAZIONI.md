@@ -106,6 +106,14 @@ Un **vestito** prende il posto della parte sopra e il pantalone diventa `null`. 
 Il capo sotto si chiama `strato`. La tabella `stratiAdatti` dice cosa si può mettere sotto cosa, e `valutaStrato` controlla il resto: stagione, vestibilità, fantasie, colori e contrasto. Se non ci sta restituisce `null`, altrimenti dei punti.
 `aggiungiStrati` parte dai 300 outfit migliori e per ognuno prova al massimo quattro capi sotto. I limiti servono: in un armadio grande ogni possibilità in più moltiplica i calcoli.
 
+## L'armadio da sfogliare (armadio.js)
+
+- `scomparti` decide l'ordine dall'alto in basso e se i capi sono appesi (`asta`) o appoggiati (`ripiano`).
+- Lo swipe lo fa il browser: la fila ha `overflow-x: auto` e `scroll-snap-type` la ferma con un capo al centro.
+- `giraCapi` parte a ogni scorrimento, misura quanto ogni capo è lontano dal centro e lo scrive nella **variabile CSS** `--giro`. È il CSS a girarlo con `rotateY`: JavaScript fa i conti, CSS fa il disegno.
+- `ResizeObserver` avvisa quando un elemento cambia misura: serve perché finché la sezione è nascosta la larghezza è 0.
+- `ordinaCapi` (in `main.js`) mette vicini i capi dello stesso tipo, dal più chiaro al più scuro.
+
 ## Cambiare un solo capo
 
 `creaPalco` riceve una **funzione** come secondo parametro e la chiama quando si tocca un pezzo. È lo stesso meccanismo di `addEventListener`: la funzione si passa senza tonde.

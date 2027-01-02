@@ -114,6 +114,14 @@ Il capo sotto si chiama `strato`. La tabella `stratiAdatti` dice cosa si può me
 - `ResizeObserver` avvisa quando un elemento cambia misura: serve perché finché la sezione è nascosta la larghezza è 0.
 - `ordinaCapi` (in `main.js`) mette vicini i capi dello stesso tipo, dal più chiaro al più scuro.
 
+## Lo stile (style.css e cartella img)
+
+- I colori sono tutti variabili in `:root`: `--principale` è il bordeaux, `--sfondo` la carta. Cambiando quelle cambia l'app.
+- Lo sfondo ad acquerello è in `body::before` con `position: fixed`: resta fermo mentre la pagina scorre.
+- `--a-mano` è il carattere dei titoli e dei bottoni. I testi da leggere usano Gabarito, più chiaro in piccolo.
+- `isolation: isolate` su `.fila` tiene gli `z-index` dei capi dentro la fila: senza, passavano sopra il menu.
+- `env(safe-area-inset-bottom)` lascia libera la barra in fondo agli iPhone.
+
 ## Cambiare un solo capo
 
 `creaPalco` riceve una **funzione** come secondo parametro e la chiama quando si tocca un pezzo. È lo stesso meccanismo di `addEventListener`: la funzione si passa senza tonde.

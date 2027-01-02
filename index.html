@@ -3,9 +3,9 @@
 
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Guardaroba</title>
-  <meta name="theme-color" content="#d5dfe0">
+  <meta name="theme-color" content="#f0d9c0">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icone/icona-192.png">
   <link rel="apple-touch-icon" href="./icone/icona-192.png">
@@ -13,21 +13,31 @@
   <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400;500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Courgette&family=Gabarito:wght@400;500;700&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="./css/style.css?v=11">
+  <link rel="stylesheet" href="./css/style.css?v=12">
 </head>
 
 <body>
 
-  <!-- MENU -->
   <header>
-    <nav>
-      <button class="bottone-menu attivo" data-sezione="oggi">Oggi</button>
-      <button class="bottone-menu" data-sezione="armadio">Armadio</button>
-      <button class="bottone-menu" data-sezione="aggiungi">Aggiungi</button>
-    </nav>
+    <h1>Guardaroba
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M15 28C8 20 3 15 5 9c2-5 8-5 11 1 2-7 9-8 11-3 2 6-5 12-12 21z"/></svg>
+    </h1>
   </header>
+
+  <!-- MENU: in basso, comodo per il pollice -->
+  <nav>
+    <button class="bottone-menu attivo" data-sezione="oggi" aria-current="page">
+      <svg viewBox="0 0 48 40" aria-hidden="true"><path d="M19 10a5 5 0 1 1 7 4.500c-1.500.7-2 1.500-2 3.500L42 30c2 1.500 1 4-1.500 4h-33C5 34 4 31.500 6 30l18-12"/></svg>
+      Oggi</button>
+    <button class="bottone-menu" data-sezione="armadio">
+      <svg viewBox="0 0 48 40" aria-hidden="true"><path d="M12 3h24v31H12zM24 3v31M20 17v5M28 17v5M15 34v4M33 34v4"/></svg>
+      Armadio</button>
+    <button class="bottone-menu" data-sezione="aggiungi">
+      <svg viewBox="0 0 48 40" aria-hidden="true"><path d="M24 7v26M11 20h26"/></svg>
+      Aggiungi</button>
+  </nav>
 
   <main>
 
@@ -246,15 +256,15 @@
 
   <!-- L'ordine conta: ogni file usa le funzioni di quelli sopra.
        Dopo ogni modifica aumenta il numero dopo ?v=, qui e nel link al CSS: così i telefoni prendono i file nuovi -->
-  <script src="./js/dati.js?v=11"></script>
-  <script src="./js/colori.js?v=11"></script>
-  <script src="./js/nomi.js?v=11"></script>
-  <script src="./js/disegni.js?v=11"></script>
-  <script src="./js/gemini.js?v=11"></script>
-  <script src="./js/archivio.js?v=11"></script>
-  <script src="./js/stylist.js?v=11"></script>
-  <script src="./js/armadio.js?v=11"></script>
-  <script src="./js/main.js?v=11"></script>
+  <script src="./js/dati.js?v=12"></script>
+  <script src="./js/colori.js?v=12"></script>
+  <script src="./js/nomi.js?v=12"></script>
+  <script src="./js/disegni.js?v=12"></script>
+  <script src="./js/gemini.js?v=12"></script>
+  <script src="./js/archivio.js?v=12"></script>
+  <script src="./js/stylist.js?v=12"></script>
+  <script src="./js/armadio.js?v=12"></script>
+  <script src="./js/main.js?v=12"></script>
 </body>
 
 </html>

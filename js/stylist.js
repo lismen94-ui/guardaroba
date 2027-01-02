@@ -10,15 +10,18 @@
 
 // # Le tabelle: cosa sta bene con cosa
 
-// Per ogni pantalone o gonna, le scarpe ammesse. Quelle fuori elenco non escono mai
+// Per ogni pantalone, gonna o vestito, le scarpe ammesse. Quelle fuori elenco non escono mai
 const scarpeAdatte = {
-  jeans: ['sneakers', 'stivaletti', 'anfibi', 'mocassini', 'ballerine', 'tacchi'],
-  chino: ['sneakers', 'stivaletti', 'mocassini', 'ballerine', 'tacchi', 'scarpeEleganti'],
+  jeans: ['sneakers', 'sandali', 'stivali', 'stivaletti', 'anfibi', 'mocassini', 'ballerine', 'tacchi'],
+  chino: ['sneakers', 'sandali', 'stivaletti', 'mocassini', 'ballerine', 'tacchi', 'scarpeEleganti'],
   pantaloneElegante: ['stivaletti', 'mocassini', 'ballerine', 'tacchi', 'scarpeEleganti'],
   pantaloneSportivo: ['sneakers'],
-  pantaloncini: ['sneakers', 'mocassini', 'ballerine'],
-  gonna: ['sneakers', 'stivaletti', 'anfibi', 'mocassini', 'ballerine', 'tacchi'],
-  gonnaElegante: ['stivaletti', 'ballerine', 'tacchi']
+  pantaloncini: ['sneakers', 'sandali', 'mocassini', 'ballerine'],
+  gonna: ['sneakers', 'sandali', 'stivali', 'stivaletti', 'anfibi', 'mocassini', 'ballerine', 'tacchi'],
+  gonnaElegante: ['stivaletti', 'stivali', 'ballerine', 'tacchi', 'sandali'],
+  vestito: ['sneakers', 'stivaletti', 'stivali', 'anfibi', 'mocassini', 'ballerine', 'tacchi', 'sandali'],
+  vestitoElegante: ['stivaletti', 'ballerine', 'tacchi', 'sandali'],
+  tutaIntera: ['sneakers', 'stivaletti', 'mocassini', 'ballerine', 'tacchi', 'sandali']
 };
 
 // Per i pantaloni e le gonne più esigenti, le parti sopra ammesse
@@ -36,10 +39,17 @@ const scarpeConSportivi = {
 
 // # Funzioni di supporto
 
-// I capi di un outfit in un array. La giacca può mancare.
+// I capi che decidono lo stile. La giacca può mancare.
+// Un vestito intero sta al posto della parte sopra, e il pantalone è null.
 const elencaCapi = (outfit) => {
   return [outfit.giacca, outfit.sopra, outfit.pantalone, outfit.scarpe].filter((capo) => capo);
 };
+
+// Tutto quello che si vede: anche borsa e accessorio
+const elencaTutto = (outfit) => [...elencaCapi(outfit), outfit.borsa, outfit.accessorio].filter((capo) => capo);
+
+// Il capo che decide le scarpe: il pantalone, oppure il vestito
+const trovaSotto = (outfit) => outfit.pantalone || outfit.sopra;
 
 const trovaAccesi = (capi) => capi.filter((capo) => trovaFamiglia(capo) === 'acceso');
 
@@ -79,7 +89,8 @@ const trovaFamigliaDiFondo = (capo) => trovaFamiglia({ tipo: capo.tipo, colore: 
   4 - Scarpe nere: non sotto il marrone
 */
 const verificaScarpe = (outfit) => {
-  if (!scarpeAdatte[outfit.pantalone.tipo].includes(outfit.scarpe.tipo)) {
+  const sotto = trovaSotto(outfit);
+  if (!scarpeAdatte[sotto.tipo].includes(outfit.scarpe.tipo)) {
     return false;
   }
 
@@ -96,7 +107,9 @@ const verificaScarpe = (outfit) => {
   }
 
   if (coloreScarpe === 'marrone') {
-    const sottoAdatto = ['denim', 'navy', 'beige', 'bianco', 'marrone'].includes(trovaFamigliaDiFondo(outfit.pantalone));
+    // Per un vestito basta il controllo sul colore fatto qui sotto
+    const sottoAdatto = !outfit.pantalone
+      || ['denim', 'navy', 'beige', 'bianco', 'marrone'].includes(trovaFamigliaDiFondo(sotto));
     const sopraAdatto = altriCapi.every((capo) => {
       const famiglia = trovaFamiglia(capo);
       // 36 è la tinta del cuoio: i colori caldi le stanno vicini
@@ -107,7 +120,7 @@ const verificaScarpe = (outfit) => {
   }
 
   if (coloreScarpe === 'nero') {
-    return trovaFamigliaDiFondo(outfit.pantalone) !== 'marrone';
+    return trovaFamigliaDiFondo(sotto) !== 'marrone';
   }
   return true;
 };
@@ -155,13 +168,14 @@ const verificaOutfit = (outfit, temperatura) => {
     return false;
   }
 
-  if (outfit.giacca && outfit.giacca.tipo === 'giaccaJeans' && outfit.pantalone.tipo === 'jeans') {
+  const tipoPantalone = outfit.pantalone ? outfit.pantalone.tipo : '';
+  if (outfit.giacca && outfit.giacca.tipo === 'giaccaJeans' && tipoPantalone === 'jeans') {
     if (calcolaContrasto(outfit.giacca, outfit.pantalone) < 0.25) {
       return false;
     }
   }
 
-  const sopraAmmessi = sopraAdatti[outfit.pantalone.tipo];
+  const sopraAmmessi = sopraAdatti[tipoPantalone];
   if (sopraAmmessi && !sopraAmmessi.includes(outfit.sopra.tipo)) {
     return false;
   }
@@ -173,12 +187,18 @@ const verificaOutfit = (outfit, temperatura) => {
   }
 
   // La pelle non va con la tuta
-  const conTuta = outfit.pantalone.tipo === 'pantaloneSportivo' || outfit.sopra.tipo === 'giaccaTuta';
+  const conTuta = tipoPantalone === 'pantaloneSportivo' || outfit.sopra.tipo === 'giaccaTuta';
   if (outfit.giacca && outfit.giacca.tipo === 'giaccaPelle' && conTuta) {
     return false;
   }
 
-  if (outfit.pantalone.tipo === 'pantaloncini' && temperatura < 18) {
+  if (tipoPantalone === 'pantaloncini' && temperatura < 18) {
+    return false;
+  }
+  if (outfit.scarpe.tipo === 'sandali' && temperatura < 18) {
+    return false;
+  }
+  if (['stivali', 'stivaletti', 'anfibi'].includes(outfit.scarpe.tipo) && temperatura > 26) {
     return false;
   }
   if (temperatura > 23 && (outfit.giacca || trovaTipo(outfit.sopra.tipo).calore >= 3)) {
@@ -192,7 +212,7 @@ const verificaOutfit = (outfit, temperatura) => {
 
 // true se parte sopra e pantalone fanno parte dello stesso completo
 const verificaCompleto = (outfit) => {
-  return Boolean(outfit.sopra.completo) && outfit.sopra.completo === outfit.pantalone.completo;
+  return Boolean(outfit.pantalone) && Boolean(outfit.sopra.completo) && outfit.sopra.completo === outfit.pantalone.completo;
 };
 
 const controllaColori = (outfit) => {
@@ -215,6 +235,9 @@ const controllaColori = (outfit) => {
 };
 
 const controllaContrasto = (outfit) => {
+  if (!outfit.pantalone) {
+    return creaEsito(8, 'Un vestito è già un outfit completo: il resto lo accompagna.');
+  }
   if (verificaCompleto(outfit)) {
     return creaEsito(28, 'Giacca e pantalone sono un completo: insieme stanno al loro meglio.');
   }
@@ -239,7 +262,7 @@ const controllaContrasto = (outfit) => {
 const controllaScarpe = (outfit) => {
   const scarpe = trovaFamiglia(outfit.scarpe);
   // Di un pantalone o gonna decorati qui conta solo il colore di fondo
-  const pantalone = trovaFamigliaDiFondo(outfit.pantalone);
+  const pantalone = trovaFamigliaDiFondo(trovaSotto(outfit));
 
   if (scarpe === 'marrone' && ['navy', 'denim', 'beige'].includes(pantalone)) {
     return creaEsito(8, 'Le scarpe marroni scaldano il colore del pantalone.');
@@ -257,6 +280,10 @@ const controllaScarpe = (outfit) => {
 };
 
 const controllaVestibilita = (outfit) => {
+  if (!outfit.pantalone) {
+    return creaEsito(0);
+  }
+
   const sopraAmpio = outfit.sopra.vestibilita === 'ampia';
   const pantaloneAmpio = outfit.pantalone.vestibilita === 'ampia';
 
@@ -304,10 +331,10 @@ const controllaTemperatura = (outfit, temperatura) => {
 // # I voti: si votano le coppie, così valgono anche per outfit mai visti
 
 const elencaCoppie = (outfit) => {
-  const coppie = [
-    `${outfit.sopra.id}|${outfit.pantalone.id}`,
-    `${outfit.pantalone.id}|${outfit.scarpe.id}`
-  ];
+  const coppie = [`${trovaSotto(outfit).id}|${outfit.scarpe.id}`];
+  if (outfit.pantalone) {
+    coppie.push(`${outfit.sopra.id}|${outfit.pantalone.id}`);
+  }
   if (outfit.giacca) {
     coppie.push(`${outfit.giacca.id}|${outfit.sopra.id}`);
   }
@@ -359,14 +386,14 @@ const controllaStorico = (outfit, storico, oggi) => {
     const giorniPassati = Math.round((new Date(oggi) - new Date(giorno.data)) / millisecondiAlGiorno);
 
     if (giorniPassati >= 0 && giorniPassati <= 14) {
-      const stessoOutfit = idCapi.length === giorno.idCapi.length && idCapi.every((id) => giorno.idCapi.includes(id));
+      const stessoOutfit = idCapi.every((id) => giorno.idCapi.includes(id));
       if (stessoOutfit) {
         punti = punti - 25;
       }
       if (giorniPassati <= 3 && giorno.idCapi.includes(outfit.sopra.id)) {
         punti = punti - 14;
       }
-      if (giorniPassati <= 1 && giorno.idCapi.includes(outfit.pantalone.id)) {
+      if (giorniPassati <= 1 && outfit.pantalone && giorno.idCapi.includes(outfit.pantalone.id)) {
         punti = punti - 5;
       }
     }
@@ -410,15 +437,100 @@ const valutaOutfit = (outfit, scelte, dati) => {
   return { outfit: outfit, punteggio: punteggio, motivi: motivi };
 };
 
+// # Borsa e accessorio: si scelgono alla fine, per accompagnare l'outfit
+
+/*
+  valutaComplemento: quanto sta bene una borsa o un accessorio con l'outfit.
+  Restituisce null se non ci sta proprio.
+
+  STEPS
+  1 - Stagione: sciarpa e cappello col freddo, occhiali da sole col caldo
+  2 - La cintura vuole un pantalone, la collana vuole il collo libero
+  3 - Eleganza vicina a quella dell'outfit: niente zaino con il vestito elegante
+  4 - Colori: una sola fantasia, accesi solo se vanno d'accordo, mai nero con marrone
+  5 - Più punti se riprende il colore delle scarpe
+*/
+const valutaComplemento = (complemento, outfit, temperatura) => {
+  const capi = elencaCapi(outfit);
+  const tipo = complemento.tipo;
+
+  if (['sciarpa', 'cappello'].includes(tipo) && temperatura >= 14) {
+    return null;
+  }
+  if (tipo === 'occhiali' && temperatura < 18) {
+    return null;
+  }
+  if (tipo === 'cintura' && (!outfit.pantalone || ['pantaloneSportivo', 'gonna', 'gonnaElegante'].includes(outfit.pantalone.tipo))) {
+    return null;
+  }
+  if (tipo === 'collana' && ['dolcevita', 'felpa', 'giaccaTuta'].includes(outfit.sopra.tipo)) {
+    return null;
+  }
+
+  if (Math.abs(trovaTipo(tipo).eleganza - calcolaEleganzaMedia(outfit)) > 1.6) {
+    return null;
+  }
+
+  const haFantasia = capi.some((capo) => capo.fantasia !== 'tintaUnita');
+  if ((complemento.fantasia !== 'tintaUnita' && haFantasia) || !verificaAccesi([...capi, complemento])) {
+    return null;
+  }
+
+  const colore = trovaFamiglia(complemento);
+  const coloreScarpe = trovaFamiglia(outfit.scarpe);
+  if ((colore === 'nero' && coloreScarpe === 'marrone') || (colore === 'marrone' && coloreScarpe === 'nero')) {
+    return null;
+  }
+  return colore === coloreScarpe ? 10 : 4;
+};
+
+/*
+  completaOutfit: aggiunge la borsa e l'accessorio migliori, se ce n'è uno adatto.
+  undefined = ancora da scegliere. null = la persona non lo vuole.
+*/
+const completaOutfit = (outfit, temperatura, dati) => {
+  const completo = { ...outfit };
+  ['borsa', 'accessorio'].forEach((categoria) => {
+    if (completo[categoria] !== undefined) {
+      return;
+    }
+    let migliore = null;
+    let puntiMigliori = 0;
+    dati.capi
+      .filter((capo) => trovaTipo(capo.tipo).categoria === categoria)
+      .forEach((capo) => {
+        const punti = valutaComplemento(capo, outfit, temperatura);
+        if (punti !== null && punti > puntiMigliori) {
+          migliore = capo;
+          puntiMigliori = punti;
+        }
+      });
+    if (migliore) {
+      completo[categoria] = migliore;
+    }
+  });
+  return completo;
+};
+
+// true se l'outfit rispetta tutte le regole per quell'occasione e quella temperatura
+const verificaConsentito = (outfit, scelte, dati) => {
+  const occasione = occasioni.find((elemento) => elemento.id === scelte.occasione);
+  return calcolaEleganzaMedia(outfit) >= occasione.eleganzaMinima
+    && !occasione.scarpeVietate.includes(outfit.scarpe.tipo)
+    && verificaOutfit(outfit, scelte.temperatura)
+    && !verificaBocciato(outfit, dati);
+};
+
 /*
   creaClassifica: tutte le combinazioni valide, dalla migliore alla peggiore
 
   STEPS
   1 - Dividi i capi per categoria
   2 - Decidi se la giacca è facoltativa (null = nessuna giacca)
-  3 - Con quattro forEach uno dentro l'altro crea ogni combinazione
-  4 - Tieni solo quelle con il capo scelto e senza errori di stile
-  5 - Ordina per punteggio
+  3 - Crea le basi: ogni parte sopra con ogni pantalone, più i vestiti da soli
+  4 - Unisci ogni base a scarpe e giacche
+  5 - Tieni solo quelle con il capo scelto e senza errori di stile
+  6 - Ordina per punteggio
 */
 const creaClassifica = (dati, scelte) => {
   const trovaCategoria = (categoria) => dati.capi.filter((capo) => trovaTipo(capo.tipo).categoria === categoria);
@@ -430,25 +542,31 @@ const creaClassifica = (dati, scelte) => {
     giacche.push(null);
   }
 
-  const occasione = occasioni.find((elemento) => elemento.id === scelte.occasione);
-  const consentito = (outfit) => {
-    return calcolaEleganzaMedia(outfit) >= occasione.eleganzaMinima
-      && !occasione.scarpeVietate.includes(outfit.scarpe.tipo)
-      && verificaOutfit(outfit, scelte.temperatura)
-      && !verificaBocciato(outfit, dati);
-  };
-
-  const classifica = [];
+  const basi = trovaCategoria('vestito').map((vestito) => ({ sopra: vestito, pantalone: null }));
   trovaCategoria('sopra').forEach((sopra) => {
     trovaCategoria('pantalone').forEach((pantalone) => {
-      trovaCategoria('scarpe').forEach((scarpe) => {
-        giacche.forEach((giacca) => {
-          const outfit = { sopra: sopra, pantalone: pantalone, scarpe: scarpe, giacca: giacca };
-          const contieneCapoFisso = scelte.idCapoFisso === '' || elencaCapi(outfit).some((capo) => capo.id === scelte.idCapoFisso);
-          if (contieneCapoFisso && consentito(outfit)) {
-            classifica.push(valutaOutfit(outfit, scelte, dati));
-          }
-        });
+      basi.push({ sopra: sopra, pantalone: pantalone });
+    });
+  });
+
+  // Il capo scelto può essere anche una borsa o un accessorio: quelli si aggiungono qui
+  const capoFisso = dati.capi.find((capo) => capo.id === scelte.idCapoFisso);
+  const categoriaFissa = capoFisso ? trovaTipo(capoFisso.tipo).categoria : '';
+  const complementoFisso = ['borsa', 'accessorio'].includes(categoriaFissa);
+
+  const classifica = [];
+  basi.forEach((base) => {
+    trovaCategoria('scarpe').forEach((scarpe) => {
+      giacche.forEach((giacca) => {
+        const outfit = { ...base, scarpe: scarpe, giacca: giacca };
+        if (complementoFisso) {
+          outfit[categoriaFissa] = capoFisso;
+        }
+        const contieneCapoFisso = !capoFisso || elencaTutto(outfit).includes(capoFisso);
+        const complementoAdatto = !complementoFisso || valutaComplemento(capoFisso, outfit, scelte.temperatura) !== null;
+        if (contieneCapoFisso && complementoAdatto && verificaConsentito(outfit, scelte, dati)) {
+          classifica.push(valutaOutfit(outfit, scelte, dati));
+        }
       });
     });
   });

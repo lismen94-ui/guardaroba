@@ -62,12 +62,31 @@ const avvisoInstallazione = document.getElementById('avviso-installazione');
 const messaggioDisegno = document.getElementById('messaggio-disegno');
 const messaggioAggiungi = document.getElementById('messaggio-aggiungi');
 
+const finestraModifica = document.getElementById('finestra-modifica');
+const formModifica = document.getElementById('form-modifica');
+const modificaDisegno = document.getElementById('modifica-disegno');
+const modificaFile = document.getElementById('modifica-file');
+const modificaTipo = document.getElementById('modifica-tipo');
+const modificaNome = document.getElementById('modifica-nome');
+const modificaColore = document.getElementById('modifica-colore');
+const modificaFantasia = document.getElementById('modifica-fantasia');
+const modificaVestibilita = document.getElementById('modifica-vestibilita');
+const messaggioModifica = document.getElementById('messaggio-modifica');
+const bottoneSalvaModifica = formModifica.querySelector('button[type="submit"]');
+
+const finestraCambio = document.getElementById('finestra-cambio');
+const titoloCambio = document.getElementById('titolo-cambio');
+const alternative = document.getElementById('alternative');
+
 // # Preparazione: i dati
 let dati = creaDatiVuoti(); // quelli veri arrivano in avviaApp, perché leggerli richiede un attimo
 let archivioPronto = false; // finché è false non si salva niente
 let ultimaFoto = null; // l'ultima foto scattata, per poter rifare il disegno
 let riconosciuto = null; // quello che Google ha capito dell'ultima foto
 let nomeScritto = false; // true se il nome l'ha scritto la persona: allora non si tocca
+let scelteAttuali = null; // occasione, temperatura e capo di partenza dell'ultima proposta
+let capoInModifica = null; // il capo aperto nella finestra Modifica
+let disegnoModificato = ''; // il disegno mostrato in quella finestra
 let disegnoPronto = ''; // il disegno ritagliato, in attesa di essere salvato
 
 // # Funzioni di supporto
@@ -140,7 +159,7 @@ const stampaArmadio = () => {
     bottoni.className = 'bottoni';
     bottoni.append(
       creaBottone('Abbina', () => abbinaCapo(capo)),
-      creaBottone('Elimina', () => eliminaCapo(capo))
+      creaBottone('Modifica', () => apriModifica(capo))
     );
 
     scheda.append(creaImmagine(capo), nome, bottoni);
@@ -157,8 +176,8 @@ const stampaArmadio = () => {
 };
 
 // Restituisce true se il salvataggio è riuscito
-const salvaEStampa = async () => {
-  const salvato = archivioPronto && await salvaDati(dati);
+const salvaEStampa = async (disegniCambiati) => {
+  const salvato = archivioPronto && await salvaDati(dati, disegniCambiati);
   stampaArmadio();
   if (!salvato) {
     messaggioArmadio.textContent = 'Memoria del telefono piena o non disponibile: le modifiche non sono state salvate.';
@@ -166,8 +185,123 @@ const salvaEStampa = async () => {
   return salvato;
 };
 
+/*
+  riempiMenuTipi: mette nel menu tutti i tipi, divisi per categoria
+*/
+const riempiMenuTipi = (select) => {
+  categorie.forEach((categoria) => {
+    const gruppoMenu = document.createElement('optgroup');
+    gruppoMenu.label = categoria.etichetta;
+    tipiCapo
+      .filter((tipo) => tipo.categoria === categoria.id)
+      .forEach((tipo) => aggiungiOpzione(gruppoMenu, tipo.id, tipo.etichetta));
+    select.append(gruppoMenu);
+  });
+};
+
+// # Modifica di un capo
+
+const apriModifica = (capo) => {
+  capoInModifica = capo;
+  disegnoModificato = capo.disegno;
+  modificaDisegno.src = capo.disegno;
+  modificaDisegno.alt = capo.nome;
+  modificaFile.value = '';
+  modificaTipo.value = capo.tipo;
+  modificaNome.value = capo.nome;
+  modificaColore.value = capo.colore;
+  modificaFantasia.value = capo.fantasia;
+  modificaVestibilita.value = capo.vestibilita || 'regolare';
+  messaggioModifica.textContent = '';
+  ricordaNomeAutomatico();
+  finestraModifica.showModal();
+};
+
+const leggiFormModifica = () => {
+  return {
+    ...capoInModifica,
+    nome: modificaNome.value.trim(),
+    tipo: modificaTipo.value,
+    colore: modificaColore.value,
+    fantasia: modificaFantasia.value,
+    vestibilita: modificaVestibilita.value,
+    disegno: disegnoModificato
+  };
+};
+
+// Se il nome era quello scritto dall'app, lo riscrive quando cambiano tipo, colore o fantasia
+let ultimoNomeAutomatico = '';
+const ricordaNomeAutomatico = () => {
+  const nomeAutomatico = creaNome(leggiFormModifica());
+  ultimoNomeAutomatico = modificaNome.value.trim() === nomeAutomatico ? nomeAutomatico : '';
+};
+const aggiornaNomeModifica = () => {
+  if (ultimoNomeAutomatico !== '' && modificaNome.value.trim() === ultimoNomeAutomatico) {
+    ultimoNomeAutomatico = creaNome(leggiFormModifica());
+    modificaNome.value = ultimoNomeAutomatico;
+  }
+};
+
+const cambiaDisegno = () => {
+  const file = modificaFile.files[0];
+  if (!file) {
+    return;
+  }
+  const immagine = new Image();
+  immagine.onload = () => {
+    const risultato = preparaDisegno(immagine);
+    URL.revokeObjectURL(immagine.src);
+    if (!risultato) {
+      messaggioModifica.textContent = 'Non trovo nessun capo: serve uno sfondo bianco uniforme.';
+      return;
+    }
+    disegnoModificato = risultato.disegno;
+    modificaDisegno.src = risultato.disegno;
+    messaggioModifica.textContent = 'Disegno cambiato. Controlla che colore e fantasia siano ancora giusti, poi salva.';
+  };
+  immagine.onerror = () => {
+    messaggioModifica.textContent = 'Non riesco ad aprire questo file: prova con un JPG o un PNG.';
+  };
+  immagine.src = URL.createObjectURL(file);
+};
+
+/*
+  salvaModifica
+
+  STEPS
+  1 - Leggi il form e controlla che ci sia il nome
+  2 - Sostituisci il capo nell'armadio, con lo stesso id: così voti e storico restano
+  3 - Salva. Se non riesce, rimetti com'era prima
+  4 - Chiudi la finestra e aggiorna gli outfit
+*/
+const salvaModifica = async (evento) => {
+  evento.preventDefault();
+  const capoNuovo = leggiFormModifica();
+  if (capoNuovo.nome === '') {
+    messaggioModifica.textContent = 'Scrivi un nome per il capo.';
+    return;
+  }
+
+  const capiPrima = dati.capi;
+  dati.capi = dati.capi.map((capo) => (capo.id === capoNuovo.id ? capoNuovo : capo));
+  const cambiati = capoNuovo.disegno === capoInModifica.disegno ? [] : [capoNuovo.id];
+
+  bottoneSalvaModifica.disabled = true;
+  const salvato = await salvaEStampa(cambiati);
+  bottoneSalvaModifica.disabled = false;
+  if (!salvato) {
+    dati.capi = capiPrima;
+    stampaArmadio();
+    messaggioModifica.textContent = 'Non sono riuscito a salvare le modifiche.';
+    return;
+  }
+  finestraModifica.close();
+  proponiOutfit();
+};
+
 const eliminaCapo = async (capoDaEliminare) => {
   if (confirm(`Eliminare "${capoDaEliminare.nome}"?`)) {
+    finestraModifica.close();
     dati.capi = dati.capi.filter((capo) => capo.id !== capoDaEliminare.id);
     await salvaEStampa();
     proponiOutfit();
@@ -183,14 +317,17 @@ const abbinaCapo = (capo) => {
 
 // # Outfit del giorno
 
+// Servono le scarpe, e poi o un vestito, o una parte sopra con un pantalone
 const trovaMancanti = () => {
+  const ha = (categoria) => dati.capi.some((capo) => trovaTipo(capo.tipo).categoria === categoria);
   const necessari = [
     { categoria: 'sopra', testo: 'una maglia o camicia' },
     { categoria: 'pantalone', testo: 'un pantalone o una gonna' },
     { categoria: 'scarpe', testo: 'un paio di scarpe' }
   ];
   return necessari.filter((necessario) => {
-    return !dati.capi.some((capo) => trovaTipo(capo.tipo).categoria === necessario.categoria);
+    const copertoDaVestito = necessario.categoria !== 'scarpe' && ha('vestito');
+    return !ha(necessario.categoria) && !copertoDaVestito;
   });
 };
 
@@ -217,9 +354,11 @@ const votaOutfit = (outfit, voto) => {
 const bocciaOutfit = (outfit, motivo) => {
   const prima = { voti: { ...dati.voti }, scartati: [...(dati.scartati || [])] };
   const coppie = {
-    scarpe: `${outfit.pantalone.id}|${outfit.scarpe.id}`,
-    sopra: `${outfit.sopra.id}|${outfit.pantalone.id}`
+    scarpe: `${trovaSotto(outfit).id}|${outfit.scarpe.id}`
   };
+  if (outfit.pantalone) {
+    coppie.sopra = `${outfit.sopra.id}|${outfit.pantalone.id}`;
+  }
   if (outfit.giacca) {
     coppie.giacca = `${outfit.giacca.id}|${outfit.sopra.id}`;
   }
@@ -235,41 +374,135 @@ const bocciaOutfit = (outfit, motivo) => {
 const indossaOutfit = (outfit) => {
   // Un solo outfit al giorno: l'ultima scelta sostituisce la precedente
   dati.storico = dati.storico.filter((giorno) => giorno.data !== calcolaOggi());
-  dati.storico.push({ data: calcolaOggi(), idCapi: elencaCapi(outfit).map((capo) => capo.id) });
+  dati.storico.push({ data: calcolaOggi(), idCapi: elencaTutto(outfit).map((capo) => capo.id) });
   return salvaEStampa();
 };
 
-// "Camicia nera con jeans chiari", oppure "Blazer graffiti, camicia nera e jeans chiari"
+// "Camicia nera con jeans chiari", "Blazer graffiti, camicia nera e jeans chiari",
+// oppure "Vestito nero con stivaletti neri"
 const creaTitolo = (outfit) => {
   const scriviMinuscolo = (nome) => nome.charAt(0).toLowerCase() + nome.slice(1);
+  const ultimo = outfit.pantalone || outfit.scarpe;
   if (outfit.giacca) {
-    return `${outfit.giacca.nome}, ${scriviMinuscolo(outfit.sopra.nome)} e ${scriviMinuscolo(outfit.pantalone.nome)}`;
+    return `${outfit.giacca.nome}, ${scriviMinuscolo(outfit.sopra.nome)} e ${scriviMinuscolo(ultimo.nome)}`;
   }
-  return `${outfit.sopra.nome} con ${scriviMinuscolo(outfit.pantalone.nome)}`;
+  return `${outfit.sopra.nome} con ${scriviMinuscolo(ultimo.nome)}`;
 };
 
 /*
   creaPalco: mette i capi uno sull'altro come se fossero indossati.
-  Le posizioni sono nel CSS: qui diamo a ogni disegno la classe della sua categoria.
+  Le posizioni sono nel CSS: qui diamo a ogni pezzo la classe della sua categoria.
+  Se riceve una funzione, ogni pezzo diventa un bottone che la chiama.
 */
-const creaPalco = (capi) => {
+const creaPalco = (capi, alTocco) => {
   const palco = document.createElement('div');
   palco.className = 'palco';
 
   capi.forEach((capo) => {
     const categoria = trovaTipo(capo.tipo).categoria;
-    const immagine = creaImmagine(capo);
-    immagine.className = categoria;
+    const pezzo = document.createElement(alTocco ? 'button' : 'div');
+    pezzo.className = 'pezzo ' + categoria;
+    if (alTocco) {
+      pezzo.type = 'button';
+      pezzo.setAttribute('aria-label', `Cambia ${capo.nome}`);
+      pezzo.addEventListener('click', () => alTocco(categoria));
+    }
     // Le gonne sono più corte: nel CSS hanno misure loro
     if (capo.tipo === 'gonna' || capo.tipo === 'gonnaElegante') {
-      immagine.classList.add('gonna');
+      pezzo.classList.add('gonna');
     }
-    palco.append(immagine);
-    if (categoria === 'giacca') {
-      palco.classList.add('con-giacca');
+    pezzo.append(creaImmagine(capo));
+    palco.append(pezzo);
+    if (['giacca', 'borsa'].includes(categoria)) {
+      palco.classList.add('con-' + categoria);
     }
   });
   return palco;
+};
+
+// # Cambio di un solo capo
+
+// Un vestito sta nel posto della parte sopra
+const trovaPosto = (categoria) => (categoria === 'vestito' ? 'sopra' : categoria);
+
+/*
+  apriCambio: mostra con cosa si può sostituire un capo dell'outfit
+
+  STEPS
+  1 - Prendi tutti i capi della stessa categoria, tranne quello attuale
+  2 - Dividili: quelli che rispettano le regole e quelli che non le rispettano
+  3 - Giacca, borsa e accessorio si possono anche togliere
+  4 - Quando si sceglie, chiama la funzione ricevuta con il nuovo outfit
+*/
+const apriCambio = (outfit, categoria, allaScelta) => {
+  const posto = trovaPosto(categoria);
+  const capoAttuale = outfit[posto];
+  const { singolare } = categorie.find((elemento) => elemento.id === categoria);
+  titoloCambio.textContent = capoAttuale ? `Cambia ${singolare}` : `Aggiungi ${singolare}`;
+
+  const provaCapo = (capo) => {
+    const nuovo = { ...outfit, [posto]: capo };
+    // Se cambia la base, borsa e accessorio restano solo se ci stanno ancora bene
+    if (!['borsa', 'accessorio'].includes(posto)) {
+      ['borsa', 'accessorio'].forEach((complemento) => {
+        if (nuovo[complemento] && valutaComplemento(nuovo[complemento], nuovo, scelteAttuali.temperatura) === null) {
+          nuovo[complemento] = undefined;
+        }
+      });
+    }
+    return nuovo;
+  };
+
+  const verificaAdatto = (capo) => {
+    if (['borsa', 'accessorio'].includes(posto)) {
+      return valutaComplemento(capo, outfit, scelteAttuali.temperatura) !== null;
+    }
+    return verificaConsentito(provaCapo(capo), scelteAttuali, dati);
+  };
+
+  const scegli = (capo) => {
+    finestraCambio.close();
+    allaScelta(completaOutfit(provaCapo(capo), scelteAttuali.temperatura, dati));
+  };
+
+  const creaGriglia = (titolo, capi) => {
+    const intestazione = document.createElement('h3');
+    intestazione.textContent = titolo;
+    const griglia = document.createElement('div');
+    griglia.className = 'griglia-scelte';
+    capi.forEach((capo) => {
+      const scelta = creaBottone('', () => scegli(capo));
+      scelta.className = 'scelta';
+      const nome = document.createElement('span');
+      nome.textContent = capo.nome;
+      const immagine = creaImmagine(capo);
+      immagine.alt = ''; // il nome è già scritto sotto
+      scelta.append(immagine, nome);
+      griglia.append(scelta);
+    });
+    alternative.append(intestazione, griglia);
+  };
+
+  const altri = dati.capi.filter((capo) => trovaTipo(capo.tipo).categoria === categoria && !(capoAttuale && capo.id === capoAttuale.id));
+  const adatti = altri.filter(verificaAdatto);
+  const nonAdatti = altri.filter((capo) => !adatti.includes(capo));
+
+  alternative.innerHTML = '';
+  if (capoAttuale && ['giacca', 'borsa', 'accessorio'].includes(posto)) {
+    alternative.append(creaBottone('Togli ' + singolare, () => scegli(null)));
+  }
+  if (adatti.length > 0) {
+    creaGriglia('Ci stanno bene', adatti);
+  }
+  if (nonAdatti.length > 0) {
+    creaGriglia('Io non li metterei, ma decidi tu', nonAdatti);
+  }
+  if (altri.length === 0) {
+    const vuoto = document.createElement('p');
+    vuoto.textContent = 'Nell\'armadio non c\'è altro di questo tipo.';
+    alternative.append(vuoto);
+  }
+  finestraCambio.showModal();
 };
 
 /*
@@ -315,22 +548,22 @@ const creaSchedaOutfit = (risultato) => {
   // Al posto dei bottoni chiede cosa non va: così l'app impara la cosa giusta
   const chiediMotivo = () => {
     conferma.textContent = 'Cosa non va?';
-    const motivi = [
-      { id: 'scarpe', testo: 'Le scarpe lì sotto' },
-      { id: 'sopra', testo: 'Sopra con sotto' },
-      { id: 'tutto', testo: 'Tutto l\'insieme' }
-    ];
-    if (outfit.giacca) {
-      motivi.splice(2, 0, { id: 'giacca', testo: 'La giacca' });
+    const motivi = [{ id: 'scarpe', testo: 'Le scarpe lì sotto' }];
+    if (outfit.pantalone) {
+      motivi.push({ id: 'sopra', testo: 'Sopra con sotto' });
     }
+    if (outfit.giacca) {
+      motivi.push({ id: 'giacca', testo: 'La giacca' });
+    }
+    motivi.push({ id: 'tutto', testo: 'Tutto l\'insieme' });
     bottoni.replaceChildren(...motivi.map((motivo) => creaBottone(motivo.testo, () => gestisciBocciatura(motivo.id))));
   };
 
   const gestisciBocciatura = async (motivo) => {
     const prima = bocciaOutfit(outfit, motivo);
     const spiegazioni = {
-      scarpe: `Non ti propongo più ${outfit.scarpe.nome} con ${outfit.pantalone.nome}.`,
-      sopra: `Non ti propongo più ${outfit.sopra.nome} con ${outfit.pantalone.nome}.`,
+      scarpe: `Non ti propongo più ${outfit.scarpe.nome} con ${trovaSotto(outfit).nome}.`,
+      sopra: outfit.pantalone ? `Non ti propongo più ${outfit.sopra.nome} con ${outfit.pantalone.nome}.` : '',
       giacca: outfit.giacca ? `Non ti propongo più ${outfit.giacca.nome} su ${outfit.sopra.nome}.` : '',
       tutto: 'Non ti propongo più questo outfit.'
     };
@@ -357,7 +590,34 @@ const creaSchedaOutfit = (risultato) => {
   testi.className = 'testi-outfit';
   testi.append(titolo, elencoMotivi, conferma, bottoni);
 
-  scheda.append(creaPalco(elencaCapi(outfit)), testi);
+  // Quando si cambia un capo, questa scheda viene sostituita da una nuova
+  const sostituisci = (nuovoOutfit) => {
+    const nuovoRisultato = valutaOutfit(nuovoOutfit, scelteAttuali, dati);
+    if (!verificaConsentito(nuovoOutfit, scelteAttuali, dati)) {
+      nuovoRisultato.motivi = ['Questo l\'hai scelto tu: le mie regole non l\'avrebbero proposto.'];
+    }
+    scheda.replaceWith(creaSchedaOutfit(nuovoRisultato));
+  };
+  const cambia = (categoria) => apriCambio(outfit, categoria, sostituisci);
+
+  // Per giacca, borsa e accessorio che non ci sono, un bottone per aggiungerli
+  const aggiunte = ['giacca', 'borsa', 'accessorio'].filter((categoria) => {
+    return !outfit[categoria] && dati.capi.some((capo) => trovaTipo(capo.tipo).categoria === categoria);
+  });
+  if (aggiunte.length > 0) {
+    const bottoniAggiunte = document.createElement('div');
+    bottoniAggiunte.className = 'bottoni';
+    aggiunte.forEach((categoria) => bottoniAggiunte.append(creaBottone('+ ' + categoria, () => cambia(categoria))));
+    testi.append(bottoniAggiunte);
+  }
+
+  const figura = document.createElement('div');
+  const aiuto = document.createElement('p');
+  aiuto.className = 'aiuto-palco';
+  aiuto.textContent = 'Tocca un capo per cambiarlo';
+  figura.append(creaPalco(elencaTutto(outfit), cambia), aiuto);
+
+  scheda.append(figura, testi);
   return scheda;
 };
 
@@ -441,12 +701,13 @@ const proponiOutfit = () => {
     return;
   }
 
-  const classifica = creaClassifica(dati, {
+  scelteAttuali = {
     occasione: selectOccasione.value,
     temperatura: temperatura,
     idCapoFisso: selectCapoFisso.value,
     oggi: calcolaOggi()
-  });
+  };
+  const classifica = creaClassifica(dati, scelteAttuali);
 
   if (classifica.length === 0) {
     messaggioOggi.textContent = spiegaNessunOutfit();
@@ -458,7 +719,10 @@ const proponiOutfit = () => {
     messaggioOggi.textContent = 'Fa freddo: nell\'armadio manca un cappotto o un piumino da mettere sopra.';
   }
 
-  scegliOutfit(classifica, 6).forEach((risultato) => listaOutfit.append(creaSchedaOutfit(risultato)));
+  scegliOutfit(classifica, 6).forEach((risultato) => {
+    const completo = completaOutfit(risultato.outfit, temperatura, dati);
+    listaOutfit.append(creaSchedaOutfit({ ...risultato, outfit: completo }));
+  });
   listaOutfit.scrollLeft = 0;
   frecce.classList.remove('nascosto');
   aggiornaFrecce();
@@ -916,7 +1180,8 @@ const importaDati = async () => {
       dati = datiImportati;
       dati.daCopiare = 0; // questa copia esiste già
       archivioPronto = true;
-      if (!await salvaEStampa()) {
+      // I disegni della copia vincono su quelli già salvati
+      if (!await salvaEStampa(dati.capi.map((capo) => capo.id))) {
         return;
       }
       proponiOutfit();
@@ -940,6 +1205,12 @@ bottonePrecedente.addEventListener('click', () => spostaOutfit(-1));
 bottoneSuccessivo.addEventListener('click', () => spostaOutfit(1));
 listaOutfit.addEventListener('scroll', aggiornaFrecce);
 bottoneMeteo.addEventListener('click', usaMeteo);
+formModifica.addEventListener('submit', salvaModifica);
+modificaFile.addEventListener('change', cambiaDisegno);
+[modificaTipo, modificaColore, modificaFantasia].forEach((campo) => campo.addEventListener('change', aggiornaNomeModifica));
+document.getElementById('chiudi-modifica').addEventListener('click', () => finestraModifica.close());
+document.getElementById('elimina-capo').addEventListener('click', () => eliminaCapo(capoInModifica));
+document.getElementById('chiudi-cambio').addEventListener('click', () => finestraCambio.close());
 bottoneEsporta.addEventListener('click', esportaDati);
 bottoneCopiaOra.addEventListener('click', esportaDati);
 bottonePiuTardi.addEventListener('click', rimandaCopia);
@@ -970,19 +1241,13 @@ formCapo.addEventListener('submit', aggiungiCapo);
 occasioni.forEach((occasione) => aggiungiOpzione(selectOccasione, occasione.id, occasione.etichetta));
 // Il menu parte vuoto, così nessun capo diventa una T-shirt per distrazione
 aggiungiOpzione(selectTipo, '', 'Scegli...');
-[
-  { categoria: 'sopra', etichetta: 'Maglie, camicie e felpe' },
-  { categoria: 'pantalone', etichetta: 'Pantaloni e gonne' },
-  { categoria: 'giacca', etichetta: 'Giacche e cappotti' },
-  { categoria: 'scarpe', etichetta: 'Scarpe' }
-].forEach((gruppo) => {
-  const gruppoMenu = document.createElement('optgroup');
-  gruppoMenu.label = gruppo.etichetta;
-  tipiCapo
-    .filter((tipo) => tipo.categoria === gruppo.categoria)
-    .forEach((tipo) => aggiungiOpzione(gruppoMenu, tipo.id, tipo.etichetta));
-  selectTipo.append(gruppoMenu);
-});
+riempiMenuTipi(selectTipo);
+
+// La finestra Modifica ha gli stessi menu del form Aggiungi
+riempiMenuTipi(modificaTipo);
+modificaFantasia.innerHTML = selectFantasia.innerHTML;
+modificaVestibilita.innerHTML = selectVestibilita.innerHTML;
+
 /*
   avviaApp
 

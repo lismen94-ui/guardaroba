@@ -5,7 +5,7 @@
 // Il testo da incollare in Gemini: è uno solo per tutti i capi.
 // Usare sempre lo stesso testo fa sembrare i disegni fatti dalla stessa mano.
 const testoGemini = 'Trasforma il capo di questa foto in un\'illustrazione di moda ad acquerello con contorno sottile a matita ben visibile. '
-  + 'Solo il capo, intero e centrato, senza persona né gruccia: i vestiti visti di fronte, le scarpe in paio e viste di tre quarti. '
+  + 'Solo il capo, intero e centrato, senza persona né gruccia: i vestiti visti di fronte, le scarpe in paio e viste di tre quarti, borse e accessori visti di fronte. '
   + 'Raddrizzalo e rendilo simmetrico, anche se nella foto è storto, appeso o piegato: spalle o vita orizzontali, maniche distese ai lati, orlo dritto. '
   + 'Togli le grinze causate da gruccia o piegatura, ma lascia le pieghe naturali del tessuto e quelle cucite. '
   + 'Non cambiare taglio, lunghezza e proporzioni. Mantieni identici colori, cuciture, bottoni, tasche e fantasia. '

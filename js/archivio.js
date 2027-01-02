@@ -68,11 +68,11 @@ const apriArchivio = () => {
 
   STEPS
   1 - Separa i disegni, che pesano, dal resto
-  2 - Salva solo i disegni nuovi e togli quelli dei capi eliminati
+  2 - Salva solo i disegni nuovi o cambiati e togli quelli dei capi eliminati
   3 - Salva il resto
   4 - Aspetta che sia tutto scritto: o si salva tutto, o niente
 */
-const salvaDati = async (dati) => {
+const salvaDati = async (dati, disegniCambiati = []) => {
   let archivio;
   try {
     archivio = await apriArchivio();
@@ -85,7 +85,7 @@ const salvaDati = async (dati) => {
 
     const idSalvati = await attendiRichiesta(disegni.getAllKeys());
     dati.capi.forEach((capo) => {
-      if (!idSalvati.includes(capo.id)) {
+      if (!idSalvati.includes(capo.id) || disegniCambiati.includes(capo.id)) {
         disegni.put(capo.disegno, capo.id);
       }
     });

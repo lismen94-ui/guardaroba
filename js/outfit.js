@@ -11,7 +11,7 @@ let ideaAttuale = 'preferiti';
 
 // # Salvare un outfit: bastano gli id dei capi, così i disegni non si duplicano
 
-const postiOutfit = ['sopra', 'strato', 'pantalone', 'scarpe', 'giacca', 'borsa', 'accessorio'];
+const postiOutfit = ['sopra', 'strato', 'pantalone', 'scarpe', 'giacca', 'borsa', 'accessorio', 'accessorio2'];
 
 const comprimiOutfit = (outfit) => {
   const posti = {};
@@ -293,7 +293,7 @@ const stampaCrea = () => {
   outfitInCreazione = null;
   let pantaloneScelto = partenza.pantalone || pantaloni[0] || null;
   let stratoScelto = partenza.strato || null;
-  const outfit = { strato: null, giacca: null, borsa: null, accessorio: null, ...partenza };
+  const outfit = { strato: null, giacca: null, borsa: null, accessorio: null, accessorio2: null, ...partenza };
 
   const vetrina = document.createElement('div');
   vetrina.className = 'pagina vetrina';
@@ -315,7 +315,12 @@ const stampaCrea = () => {
   vetrina.append(palco, lato);
 
   const righe = {};
+  const scelti = { giacca: outfit.giacca, borsa: outfit.borsa, accessorio: outfit.accessorio, accessorio2: outfit.accessorio2 };
   const aggiorna = () => {
+    Object.assign(outfit, scelti);
+    if (outfit.accessorio2 === outfit.accessorio) {
+      outfit.accessorio2 = null; // lo stesso accessorio non si mette due volte
+    }
     const conVestito = verificaVestito(outfit.sopra);
     outfit.pantalone = conVestito ? null : pantaloneScelto;
     const ammetteStrato = Boolean(stratiAdatti[outfit.sopra.tipo]);
@@ -356,10 +361,10 @@ const stampaCrea = () => {
     righe.pantalone = creaRigaScelta('Pantalone o gonna', pantaloni, pantaloneScelto, false, (capo) => { pantaloneScelto = capo; aggiorna(); });
   }
   righe.scarpe = creaRigaScelta('Scarpe', scarpe, outfit.scarpe, false, (capo) => { outfit.scarpe = capo; aggiorna(); });
-  [['giacca', 'Giacca'], ['borsa', 'Borsa'], ['accessorio', 'Accessorio']].forEach(([posto, etichetta]) => {
-    const capi = trovaCategorie(posto);
-    if (capi.length > 0) {
-      righe[posto] = creaRigaScelta(etichetta, capi, outfit[posto], true, (capo) => { outfit[posto] = capo; aggiorna(); });
+  [['giacca', 'Giacca'], ['borsa', 'Borsa'], ['accessorio', 'Accessorio'], ['accessorio2', 'Altro accessorio']].forEach(([posto, etichetta]) => {
+    const capi = trovaCategorie(posto === 'accessorio2' ? 'accessorio' : posto);
+    if (capi.length > (posto === 'accessorio2' ? 1 : 0)) {
+      righe[posto] = creaRigaScelta(etichetta, capi, outfit[posto], true, (capo) => { scelti[posto] = capo; aggiorna(); });
     }
   });
 

@@ -71,8 +71,11 @@ const elencaCapi = (outfit) => {
   return [outfit.giacca, outfit.sopra, outfit.strato, outfit.pantalone, outfit.scarpe].filter((capo) => capo);
 };
 
-// Tutto quello che si vede: anche borsa e accessorio
-const elencaTutto = (outfit) => [...elencaCapi(outfit), outfit.borsa, outfit.accessorio].filter((capo) => capo);
+// I posti che accompagnano l'outfit senza deciderne lo stile
+const complementi = ['borsa', 'accessorio', 'accessorio2'];
+
+// Tutto quello che si vede: anche borsa e accessori
+const elencaTutto = (outfit) => [...elencaCapi(outfit), outfit.borsa, outfit.accessorio, outfit.accessorio2].filter((capo) => capo);
 
 // Il capo che decide le scarpe: il pantalone, oppure il vestito
 const trovaSotto = (outfit) => outfit.pantalone || outfit.sopra;
@@ -590,6 +593,16 @@ const valutaComplemento = (complemento, outfit, temperatura) => {
   const capi = elencaCapi(outfit);
   const tipo = complemento.tipo;
 
+  // Due accessori insieme: mai nello stesso punto, e con una fantasia sola
+  const altri = [outfit.accessorio, outfit.accessorio2].filter((capo) => capo);
+  const stessaZona = altri.some((capo) => zoneAccessori[capo.tipo] === zoneAccessori[tipo]);
+  const altraFantasia = complemento.fantasia !== 'tintaUnita' && altri.some((capo) => capo.fantasia !== 'tintaUnita');
+  if (zoneAccessori[tipo] && (stessaZona || altraFantasia)) {
+    return null;
+  }
+  if (tipo === 'guanti' && temperatura >= 8) {
+    return null;
+  }
   if (['sciarpa', 'cappello'].includes(tipo) && temperatura >= 14) {
     return null;
   }
@@ -599,7 +612,7 @@ const valutaComplemento = (complemento, outfit, temperatura) => {
   if (tipo === 'cintura' && (!outfit.pantalone || ['pantaloneSportivo', 'gonna', 'gonnaElegante'].includes(outfit.pantalone.tipo))) {
     return null;
   }
-  if (tipo === 'collana' && (outfit.strato || ['dolcevita', 'felpa', 'giaccaTuta'].includes(outfit.sopra.tipo))) {
+  if (['collana', 'foulard'].includes(tipo) && (outfit.strato || ['dolcevita', 'felpa', 'giaccaTuta'].includes(outfit.sopra.tipo))) {
     return null;
   }
 
@@ -621,28 +634,31 @@ const valutaComplemento = (complemento, outfit, temperatura) => {
 };
 
 /*
-  completaOutfit: aggiunge la borsa e l'accessorio migliori, se ce n'è uno adatto.
+  completaOutfit: aggiunge la borsa e fino a due accessori, se ce ne sono di adatti.
   undefined = ancora da scegliere. null = la persona non lo vuole.
 */
 const completaOutfit = (outfit, temperatura, dati) => {
   const completo = { ...outfit };
-  ['borsa', 'accessorio'].forEach((categoria) => {
-    if (completo[categoria] !== undefined) {
+  complementi.forEach((posto) => {
+    // Chi non vuole il primo accessorio non vuole nemmeno il secondo
+    const secondoInutile = posto === 'accessorio2' && !completo.accessorio;
+    if (completo[posto] !== undefined || secondoInutile) {
       return;
     }
+    const categoria = posto === 'accessorio2' ? 'accessorio' : posto;
     let migliore = null;
     let puntiMigliori = 0;
     dati.capi
       .filter((capo) => trovaTipo(capo.tipo).categoria === categoria)
       .forEach((capo) => {
-        const punti = valutaComplemento(capo, outfit, temperatura);
+        const punti = valutaComplemento(capo, completo, temperatura);
         if (punti !== null && punti > puntiMigliori) {
           migliore = capo;
           puntiMigliori = punti;
         }
       });
     if (migliore) {
-      completo[categoria] = migliore;
+      completo[posto] = migliore;
     }
   });
   return completo;
@@ -707,7 +723,14 @@ const aggiungiStrati = (classifica, dati, scelte) => {
   6 - Ordina per punteggio, aggiungi le versioni con la camicia sotto e riordina
 */
 const creaClassifica = (dati, scelte) => {
-  const trovaCategoria = (categoria) => dati.capi.filter((capo) => trovaTipo(capo.tipo).categoria === categoria);
+  // Se la persona ha scritto "solo estate" o "solo inverno", si rispetta. Il capo scelto a mano passa sempre
+  const verificaStagione = (capo) => {
+    const troppoFreddo = capo.stagione === 'estate' && scelte.temperatura < 16;
+    const troppoCaldo = capo.stagione === 'inverno' && scelte.temperatura > 20;
+    return capo.id === scelte.idCapoFisso || (!troppoFreddo && !troppoCaldo);
+  };
+  const capiDiStagione = dati.capi.filter(verificaStagione);
+  const trovaCategoria = (categoria) => capiDiStagione.filter((capo) => trovaTipo(capo.tipo).categoria === categoria);
 
   const giacche = trovaCategoria('giacca');
   // Sotto i 12 gradi, se hai un capo davvero caldo, la giacca è obbligatoria

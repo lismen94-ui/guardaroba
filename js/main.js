@@ -26,6 +26,7 @@ const bottoneSuccessivo = document.getElementById('bottone-successivo');
 const bottoneMeteo = document.getElementById('bottone-meteo');
 
 const listaCapi = document.getElementById('lista-capi');
+const filtroStagione = document.getElementById('filtro-stagione');
 const messaggioArmadio = document.getElementById('messaggio-armadio');
 const bottoneEsporta = document.getElementById('bottone-esporta');
 const inputImporta = document.getElementById('input-importa');
@@ -75,6 +76,7 @@ const modificaColore = document.getElementById('modifica-colore');
 const modificaFantasia = document.getElementById('modifica-fantasia');
 const modificaVestibilita = document.getElementById('modifica-vestibilita');
 const modificaModello = document.getElementById('modifica-modello');
+const modificaStagione = document.getElementById('modifica-stagione');
 const modificaCompleto = document.getElementById('modifica-completo');
 const modificaDescrizione = document.getElementById('modifica-descrizione');
 const messaggioModifica = document.getElementById('messaggio-modifica');
@@ -175,6 +177,30 @@ const creaGruppi = () => {
 };
 
 /*
+  stampaFiltroStagione: i tre bottoni sopra l'armadio.
+  I capi fuori stagione non si perdono: si nascondono e si scrive quanti sono.
+*/
+const stampaFiltroStagione = (scelta, nascosti) => {
+  filtroStagione.innerHTML = '';
+  if (dati.capi.length === 0) {
+    return;
+  }
+  [['tutto', 'Tutto'], ['estate', 'Estate'], ['inverno', 'Inverno']].forEach(([id, etichetta]) => {
+    const bottone = creaBottone(etichetta, async () => {
+      dati.stagioneArmadio = id;
+      await salvaEStampa();
+    });
+    bottone.className = 'filtro';
+    bottone.classList.toggle('attivo', id === scelta);
+    bottone.setAttribute('aria-pressed', id === scelta);
+    filtroStagione.append(bottone);
+  });
+  if (nascosti > 0) {
+    messaggioArmadio.textContent = nascosti === 1 ? '1 capo è messo via, perché è di un\'altra stagione.' : `${nascosti} capi sono messi via, perché sono di un'altra stagione.`;
+  }
+};
+
+/*
   STEPS
   1 - Dividi i capi in gruppi
   2 - Per ogni scomparto che ha almeno un capo, crealo (armadio.js) e mettilo nell'armadio
@@ -188,18 +214,23 @@ const stampaArmadio = () => {
     messaggioArmadio.textContent = 'Scorri con il dito per sfogliare. Tocca un capo per abbinarlo o modificarlo.';
   }
 
+  const stagione = dati.stagioneArmadio || 'tutto';
+  const verificaInVista = (capo) => stagione === 'tutto' || ['tutto', stagione].includes(trovaStagione(capo));
+  stampaFiltroStagione(stagione, dati.capi.filter((capo) => !verificaInVista(capo)).length);
+
   listaCapi.innerHTML = '';
   scomparti.forEach((scomparto) => {
     const gruppo = gruppi.find((elemento) => elemento.categoria.id === scomparto.categoria);
-    if (gruppo) {
-      listaCapi.append(creaScomparto(scomparto, gruppo.categoria, gruppo.capi, (capo) => apriModifica(capo)));
+    const inVista = gruppo ? gruppo.capi.filter(verificaInVista) : [];
+    if (inVista.length > 0) {
+      listaCapi.append(creaScomparto(scomparto, gruppo.categoria, inVista, (capo) => apriModifica(capo)));
     }
   });
 
   const sceltaAttuale = selectCapoFisso.value;
   selectCapoFisso.innerHTML = '';
   aggiungiOpzione(selectCapoFisso, '', 'Nessuno in particolare');
-  gruppi.forEach((gruppo) => {
+  gruppi.filter((gruppo) => gruppo.categoria.id !== 'riposo').forEach((gruppo) => {
     const gruppoMenu = document.createElement('optgroup');
     gruppoMenu.label = gruppo.categoria.etichetta;
     gruppo.capi.forEach((capo) => aggiungiOpzione(gruppoMenu, capo.id, capo.nome));
@@ -247,6 +278,18 @@ const aggiornaMenuModelli = (selectDeiModelli, idTipo, modelloScelto = '') => {
   selectDeiModelli.parentElement.classList.toggle('nascosto', modelli.length === 0);
 };
 
+// La prima voce lascia decidere all'app, e dice cosa ha deciso. Un pigiama non si abbina
+const aggiornaMenuStagione = (scelta) => {
+  const tipo = modificaTipo.value;
+  modificaStagione.innerHTML = '';
+  aggiungiOpzione(modificaStagione, '', `Decide l'app: ${nomiStagioni[indovinaStagione(tipo)]}`);
+  aggiungiOpzione(modificaStagione, 'tutto', 'Tutto l\'anno');
+  aggiungiOpzione(modificaStagione, 'estate', 'Solo estate');
+  aggiungiOpzione(modificaStagione, 'inverno', 'Solo inverno');
+  modificaStagione.value = scelta;
+  document.getElementById('abbina-capo').classList.toggle('nascosto', trovaTipo(tipo).categoria === 'riposo');
+};
+
 // # Modifica di un capo
 
 const apriModifica = (capo) => {
@@ -264,6 +307,7 @@ const apriModifica = (capo) => {
   aggiornaMenuModelli(modificaModello, capo.tipo, capo.modello);
   modificaDescrizione.value = capo.descrizione || '';
   aggiornaMenuCompleto(); // completi.js
+  aggiornaMenuStagione(capo.stagione || '');
   messaggioModifica.textContent = '';
   ricordaNomeAutomatico();
   finestraModifica.showModal();
@@ -278,6 +322,7 @@ const leggiFormModifica = () => {
     fantasia: modificaFantasia.value,
     vestibilita: modificaVestibilita.value,
     modello: modificaModello.value,
+    stagione: modificaStagione.value,
     descrizione: modificaDescrizione.value.trim(),
     disegno: disegnoModificato
   };
@@ -477,8 +522,13 @@ const creaPalco = (capi, alTocco, strato) => {
   const palco = document.createElement('div');
   palco.className = 'palco';
 
+  let accessori = 0;
   capi.forEach((capo) => {
-    const categoria = capo === strato ? 'strato' : trovaTipo(capo.tipo).categoria;
+    let categoria = capo === strato ? 'strato' : trovaTipo(capo.tipo).categoria;
+    if (categoria === 'accessorio') {
+      accessori = accessori + 1;
+      categoria = accessori === 2 ? 'accessorio2' : categoria; // il secondo ha un posto suo
+    }
     const pezzo = document.createElement(alTocco ? 'button' : 'div');
     pezzo.className = 'pezzo ' + categoria;
     if (alTocco) {
@@ -496,7 +546,7 @@ const creaPalco = (capi, alTocco, strato) => {
     }
     pezzo.append(creaImmagine(capo));
     palco.append(pezzo);
-    if (['giacca', 'borsa', 'strato'].includes(categoria)) {
+    if (['giacca', 'borsa', 'strato', 'accessorio2'].includes(categoria)) {
       palco.classList.add('con-' + categoria);
     }
   });
@@ -521,7 +571,8 @@ const apriCambio = (outfit, categoria, allaScelta) => {
   const posto = trovaPosto(categoria);
   const capoAttuale = outfit[posto];
   // Lo strato non è una categoria dell'armadio: è una camicia o una maglia messa sotto
-  const singolare = posto === 'strato' ? 'il capo sotto' : categorie.find((elemento) => elemento.id === categoria).singolare;
+  const categoriaVera = posto === 'accessorio2' ? 'accessorio' : categoria;
+  const singolare = posto === 'strato' ? 'il capo sotto' : categorie.find((elemento) => elemento.id === categoriaVera).singolare;
   titoloCambio.textContent = capoAttuale ? `Cambia ${singolare}` : `Aggiungi ${singolare}`;
 
   const provaCapo = (capo) => {
@@ -531,9 +582,9 @@ const apriCambio = (outfit, categoria, allaScelta) => {
       nuovo.strato = null;
     }
     // Se cambia la base, borsa e accessorio restano solo se ci stanno ancora bene
-    if (!['borsa', 'accessorio'].includes(posto)) {
-      ['borsa', 'accessorio'].forEach((complemento) => {
-        if (nuovo[complemento] && valutaComplemento(nuovo[complemento], nuovo, scelteAttuali.temperatura) === null) {
+    if (!complementi.includes(posto)) {
+      complementi.forEach((complemento) => {
+        if (nuovo[complemento] && valutaComplemento(nuovo[complemento], { ...nuovo, [complemento]: null }, scelteAttuali.temperatura) === null) {
           nuovo[complemento] = undefined;
         }
       });
@@ -542,8 +593,8 @@ const apriCambio = (outfit, categoria, allaScelta) => {
   };
 
   const verificaAdatto = (capo) => {
-    if (['borsa', 'accessorio'].includes(posto)) {
-      return valutaComplemento(capo, outfit, scelteAttuali.temperatura) !== null;
+    if (complementi.includes(posto)) {
+      return valutaComplemento(capo, { ...outfit, [posto]: null }, scelteAttuali.temperatura) !== null;
     }
     return verificaConsentito(provaCapo(capo), scelteAttuali, dati);
   };
@@ -575,7 +626,7 @@ const apriCambio = (outfit, categoria, allaScelta) => {
     if (posto === 'strato') {
       return stratiAdatti[outfit.sopra.tipo].includes(capo.tipo);
     }
-    return trovaTipo(capo.tipo).categoria === categoria;
+    return trovaTipo(capo.tipo).categoria === categoriaVera;
   };
   // I capi già nell'outfit non si possono scegliere due volte
   const idUsati = elencaTutto(outfit).map((capo) => capo.id);
@@ -584,7 +635,7 @@ const apriCambio = (outfit, categoria, allaScelta) => {
   const nonAdatti = altri.filter((capo) => !adatti.includes(capo));
 
   alternative.innerHTML = '';
-  if (capoAttuale && ['giacca', 'strato', 'borsa', 'accessorio'].includes(posto)) {
+  if (capoAttuale && ['giacca', 'strato', ...complementi].includes(posto)) {
     alternative.append(creaBottone('Togli ' + singolare, () => scegli(null)));
   }
   if (adatti.length > 0) {
@@ -739,6 +790,10 @@ const creaSchedaOutfit = (risultato) => {
   const aggiunte = ['giacca', 'borsa', 'accessorio'].filter((categoria) => {
     return !outfit[categoria] && dati.capi.some((capo) => trovaTipo(capo.tipo).categoria === categoria);
   });
+  const quantiAccessori = dati.capi.filter((capo) => trovaTipo(capo.tipo).categoria === 'accessorio').length;
+  if (outfit.accessorio && !outfit.accessorio2 && quantiAccessori > 1) {
+    aggiunte.push('accessorio2');
+  }
   const tipiSotto = stratiAdatti[outfit.sopra.tipo] || [];
   if (!outfit.strato && dati.capi.some((capo) => tipiSotto.includes(capo.tipo))) {
     aggiunte.push('strato');
@@ -746,7 +801,7 @@ const creaSchedaOutfit = (risultato) => {
   if (aggiunte.length > 0) {
     const bottoniAggiunte = document.createElement('div');
     bottoniAggiunte.className = 'bottoni';
-    aggiunte.forEach((categoria) => bottoniAggiunte.append(creaBottone(categoria === 'strato' ? '+ capo sotto' : '+ ' + categoria, () => cambia(categoria))));
+    aggiunte.forEach((categoria) => bottoniAggiunte.append(creaBottone({ strato: '+ capo sotto', accessorio2: '+ altro accessorio' }[categoria] || '+ ' + categoria, () => cambia(categoria))));
     testi.append(bottoniAggiunte);
   }
 
@@ -1366,6 +1421,7 @@ modificaFile.addEventListener('change', cambiaDisegno);
 modificaTipo.addEventListener('change', () => {
   aggiornaMenuModelli(modificaModello, modificaTipo.value, modificaModello.value);
   aggiornaMenuCompleto();
+  aggiornaMenuStagione(modificaStagione.value);
 });
 [modificaTipo, modificaColore, modificaFantasia, modificaModello].forEach((campo) => campo.addEventListener('change', aggiornaNomeModifica));
 document.getElementById('chiudi-modifica').addEventListener('click', () => finestraModifica.close());

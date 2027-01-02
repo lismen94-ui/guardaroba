@@ -10,7 +10,8 @@ const scomparti = [
   { categoria: 'pantalone', tipo: 'asta' },
   { categoria: 'borsa', tipo: 'ripiano' },
   { categoria: 'accessorio', tipo: 'ripiano' },
-  { categoria: 'scarpe', tipo: 'ripiano' }
+  { categoria: 'scarpe', tipo: 'ripiano' },
+  { categoria: 'riposo', tipo: 'asta' }
 ];
 
 // La gruccia normale, e quella con le mollette per pantaloni e gonne

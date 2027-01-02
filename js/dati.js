@@ -49,7 +49,13 @@ const tipiCapo = [
   { id: 'cappello', etichetta: 'Cappello', genere: 'm', categoria: 'accessorio', eleganza: 2, calore: 0 },
   { id: 'cintura', etichetta: 'Cintura', genere: 'f', categoria: 'accessorio', eleganza: 3, calore: 0 },
   { id: 'collana', etichetta: 'Collana', genere: 'f', categoria: 'accessorio', eleganza: 4, calore: 0 },
-  { id: 'occhiali', etichetta: 'Occhiali da sole', genere: 'mp', categoria: 'accessorio', eleganza: 3, calore: 0 }
+  { id: 'occhiali', etichetta: 'Occhiali da sole', genere: 'mp', categoria: 'accessorio', eleganza: 3, calore: 0 },
+  { id: 'orecchini', etichetta: 'Orecchini', genere: 'mp', categoria: 'accessorio', eleganza: 4, calore: 0 },
+  { id: 'foulard', etichetta: 'Foulard', genere: 'm', categoria: 'accessorio', eleganza: 4, calore: 0 },
+  { id: 'guanti', etichetta: 'Guanti', genere: 'mp', categoria: 'accessorio', eleganza: 3, calore: 0 },
+  { id: 'pigiama', etichetta: 'Pigiama', genere: 'm', categoria: 'riposo', eleganza: 1, calore: 0 },
+  { id: 'vestaglia', etichetta: 'Vestaglia', genere: 'f', categoria: 'riposo', eleganza: 1, calore: 0 },
+  { id: 'costume', etichetta: 'Costume da bagno', nome: 'Costume', genere: 'm', categoria: 'riposo', eleganza: 1, calore: 0 }
 ];
 
 /* eleganzaIdeale: l'eleganza media che cerchiamo per quell'occasione */
@@ -67,7 +73,8 @@ const categorie = [
   { id: 'giacca', etichetta: 'Giacche e cappotti', singolare: 'la giacca' },
   { id: 'scarpe', etichetta: 'Scarpe', singolare: 'le scarpe' },
   { id: 'borsa', etichetta: 'Borse', singolare: 'la borsa' },
-  { id: 'accessorio', etichetta: 'Accessori', singolare: 'l\'accessorio' }
+  { id: 'accessorio', etichetta: 'Accessori', singolare: 'l\'accessorio' },
+  { id: 'riposo', etichetta: 'Pigiami e costumi', singolare: 'il pigiama' } // non entrano mai negli outfit
 ];
 
 // # I modelli: lo stesso pantalone cambia molto se è skinny o palazzo
@@ -96,6 +103,28 @@ const modelliPerTipo = {
   vestito: modelliLunghezza,
   vestitoElegante: modelliLunghezza
 };
+
+// # Gli accessori: due insieme solo se stanno in punti diversi
+const zoneAccessori = {
+  sciarpa: 'collo', collana: 'collo', foulard: 'collo',
+  cappello: 'testa', occhiali: 'occhi', orecchini: 'orecchie', guanti: 'mani', cintura: 'vita'
+};
+
+// # Le stagioni. I tipi che non sono qui vanno bene tutto l'anno
+const stagioniPerTipo = {
+  estate: ['top', 'pantaloncini', 'sandali', 'costume'],
+  inverno: ['maglione', 'dolcevita', 'cappotto', 'piumino', 'giubbino', 'stivali', 'stivaletti', 'anfibi', 'sciarpa', 'guanti']
+};
+const nomiStagioni = { tutto: 'tutto l\'anno', estate: 'estate', inverno: 'inverno' };
+
+// La stagione che decide l'app guardando solo il tipo
+const indovinaStagione = (idTipo) => {
+  const trovata = Object.keys(stagioniPerTipo).find((stagione) => stagioniPerTipo[stagione].includes(idTipo));
+  return trovata || 'tutto';
+};
+
+// Quella scelta dalla persona vince su quella indovinata
+const trovaStagione = (capo) => capo.stagione || indovinaStagione(capo.tipo);
 
 // # Le funzioni sui dati
 

@@ -1,5 +1,6 @@
 // Valigia: pochi capi che si abbinano tra loro, per i giorni che stai via.
-// In dati.valigia: { partenza, temperatura, giorni: [{ occasione, posti }], presi: [id] }
+// In dati.valigia: { partenza, temperatura, giorni: [{ occasione, posti }], presi: [id o voce] }
+// In dati.vociValigia: { aggiunte: [testo], tolte: [testo] }, che restano da un viaggio all'altro
 
 // Le parti che si notano di più: se si ripetono, sembra lo stesso outfit
 const elencaSopra = (outfit) => [outfit.sopra, outfit.strato].filter((capo) => capo).map((capo) => capo.id);
@@ -76,7 +77,7 @@ const preparaValigia = (quantiGiorni, quanteCene, lavoro, temperatura) => {
     outfit = outfit || scegliPerGiorno(diGiorno, temperatura, scelti, vicini, []);
     if (outfit) {
       scelti.push(outfit);
-      giorni.push({ occasione: occasione, posti: comprimiOutfit(outfit) });
+      giorni.push({ occasione: occasione, posti: comprimiOutfit(completaOutfit(outfit, temperatura, dati)) });
     }
   }
   return giorni;
@@ -98,15 +99,135 @@ const cambiaGiorno = async (numero) => {
     return null;
   }
   giorno.visti = trova(visti) ? visti : [];
-  giorno.posti = comprimiOutfit(nuovo);
+  const completo = completaOutfit(nuovo, dati.valigia.temperatura, dati);
+  giorno.posti = comprimiOutfit(completo);
   await salvaEStampa();
-  return nuovo;
+  return completo;
 };
 
 const aggiungiGiorni = (data, quanti) => {
   const giorno = new Date(`${data}T12:00`);
   giorno.setDate(giorno.getDate() + quanti);
   return giorno.toLocaleDateString('sv');
+};
+
+// # Non dimenticare
+
+/*
+  calcolaVoci: le cose che servono sempre, con le quantità giuste.
+  nome serve per la spunta: resta uguale anche se cambia il numero.
+
+  STEPS
+  1 - Intimo: uno al giorno più uno di scorta. Con i sandali le calze non servono
+  2 - Se si dorme fuori, il pigiama: se è nell'armadio, si scrive quale
+  3 - Col caldo le cose da mare, col gelo guanti e cappello
+  4 - Il resto, le voci aggiunte dalla persona, e via quelle che ha tolto
+*/
+const calcolaVoci = (valigia, giorni) => {
+  const quanti = giorni.length;
+  const conCalze = giorni.filter((giorno) => !['sandali', 'ballerine'].includes(giorno.outfit.scarpe.tipo)).length;
+  const trovaNomi = (tipo) => dati.capi.filter((capo) => capo.tipo === tipo).slice(0, 2).map((capo) => capo.nome.toLowerCase()).join(' o ');
+  const voci = [{ nome: 'Mutande', dettaglio: `${quanti + 1}` }, { nome: 'Reggiseni', dettaglio: `${Math.ceil(quanti / 3) + 1}` }];
+  if (conCalze > 0) {
+    voci.push({ nome: 'Calze', dettaglio: `${conCalze + 1} paia` });
+  }
+  if (quanti > 1) {
+    voci.push({ nome: 'Pigiama', dettaglio: trovaNomi('pigiama') });
+  }
+  if (valigia.temperatura >= 25) {
+    voci.push({ nome: 'Costume da bagno', dettaglio: trovaNomi('costume') }, { nome: 'Ciabatte', dettaglio: '' }, { nome: 'Crema solare', dettaglio: '' });
+  }
+  if (valigia.temperatura <= 5) {
+    voci.push({ nome: 'Guanti e cappello', dettaglio: '' });
+  }
+  ['Spazzolino e dentifricio', 'Trucchi e creme', 'Caricatore', 'Medicine', 'Documenti'].forEach((nome) => voci.push({ nome: nome, dettaglio: '' }));
+
+  const { aggiunte = [], tolte = [] } = dati.vociValigia || {};
+  aggiunte.forEach((nome) => voci.push({ nome: nome, dettaglio: '' }));
+  return voci.filter((voce) => !tolte.includes(voce.nome));
+};
+
+const cambiaVoci = async (modifica) => {
+  const { aggiunte = [], tolte = [] } = dati.vociValigia || {};
+  dati.vociValigia = modifica(aggiunte, tolte);
+  await salvaDati(dati);
+};
+
+/*
+  creaListaVoci: le caselle da spuntare, con una crocetta per togliere la voce
+  e un campo per aggiungerne una. alCambio avvisa quando cambia qualcosa.
+*/
+const creaListaVoci = (valigia, giorni, alCambio) => {
+  const pagina = document.createElement('div');
+  pagina.className = 'pagina';
+  const titolo = document.createElement('h2');
+  titolo.textContent = 'Non dimenticare';
+  const elenco = document.createElement('div');
+
+  const stampa = () => {
+    elenco.innerHTML = '';
+    calcolaVoci(valigia, giorni).forEach((voce) => {
+      const chiave = `voce:${voce.nome}`;
+      const riga = document.createElement('div');
+      riga.className = 'voce-valigia';
+      const etichetta = document.createElement('label');
+      const casella = document.createElement('input');
+      casella.type = 'checkbox';
+      casella.checked = valigia.presi.includes(chiave);
+      casella.addEventListener('change', async () => {
+        valigia.presi = casella.checked ? [...valigia.presi, chiave] : valigia.presi.filter((preso) => preso !== chiave);
+        alCambio();
+        await salvaDati(dati);
+      });
+      const testo = document.createElement('span');
+      testo.textContent = voce.dettaglio === '' ? voce.nome : `${voce.nome}: ${voce.dettaglio}`;
+      etichetta.append(casella, testo);
+      const togli = creaBottone('×', async () => {
+        await cambiaVoci((aggiunte, tolte) => (aggiunte.includes(voce.nome)
+          ? { aggiunte: aggiunte.filter((nome) => nome !== voce.nome), tolte: tolte }
+          : { aggiunte: aggiunte, tolte: [...tolte, voce.nome] }));
+        stampa();
+        alCambio();
+      });
+      togli.setAttribute('aria-label', `Togli ${voce.nome} dalla lista`);
+      riga.append(etichetta, togli);
+      elenco.append(riga);
+    });
+  };
+
+  const modulo = document.createElement('form');
+  modulo.className = 'nuova-voce';
+  const campo = document.createElement('input');
+  campo.type = 'text';
+  campo.maxLength = 40;
+  campo.placeholder = 'Aggiungi, per esempio phon';
+  campo.setAttribute('aria-label', 'Cosa vuoi aggiungere?');
+  const aggiungi = document.createElement('button');
+  aggiungi.type = 'submit';
+  aggiungi.textContent = 'Aggiungi';
+  modulo.append(campo, aggiungi);
+  modulo.addEventListener('submit', async (evento) => {
+    evento.preventDefault();
+    const nome = campo.value.trim();
+    const giaPresente = calcolaVoci(valigia, giorni).some((voce) => voce.nome.toLowerCase() === nome.toLowerCase());
+    campo.value = '';
+    if (nome === '' || giaPresente) {
+      return;
+    }
+    // Una voce tolta e riscritta torna quella di prima, con la sua quantità
+    await cambiaVoci((aggiunte, tolte) => {
+      const tolta = tolte.find((voce) => voce.toLowerCase() === nome.toLowerCase());
+      return tolta
+        ? { aggiunte: aggiunte, tolte: tolte.filter((voce) => voce !== tolta) }
+        : { aggiunte: [...aggiunte, nome], tolte: tolte };
+    });
+    stampa();
+    alCambio();
+  });
+
+  stampa();
+  pagina.append(titolo, elenco, modulo);
+  return pagina;
 };
 
 // Il modulo da compilare
@@ -172,7 +293,12 @@ const stampaValigia = () => {
   conto.setAttribute('role', 'status');
   const scriviConto = () => {
     const dentro = capi.filter((capo) => valigia.presi.includes(capo.id)).length;
-    conto.textContent = dentro === capi.length ? 'Tutto dentro: buon viaggio!' : `Tocca un capo quando l'hai messo in valigia: ${dentro} di ${capi.length}.`;
+    const voci = calcolaVoci(valigia, giorni).filter((voce) => !valigia.presi.includes(`voce:${voce.nome}`)).length;
+    if (dentro < capi.length) {
+      conto.textContent = `Tocca un capo quando l'hai messo in valigia: ${dentro} di ${capi.length}.`;
+    } else {
+      conto.textContent = voci === 0 ? 'Tutto dentro: buon viaggio!' : 'I vestiti ci sono tutti. Guarda la lista qui sotto.';
+    }
   };
   const griglia = document.createElement('div');
   griglia.className = 'griglia-scelte';
@@ -250,5 +376,5 @@ const stampaValigia = () => {
   const aiuto = document.createElement('p');
   aiuto.className = 'aiuto-palco';
   aiuto.textContent = 'Un giorno non ti convince? Toccalo e cambialo';
-  contenutoIdee.append(outfit, aiuto, pagina);
+  contenutoIdee.append(outfit, aiuto, pagina, creaListaVoci(valigia, giorni, scriviConto));
 };

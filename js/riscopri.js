@@ -22,7 +22,8 @@ const segnaInizio = async () => {
   contaUso: per ogni capo, quante volte è stato messo e da quanti giorni non esce
 */
 const contaUso = () => {
-  return dati.capi.map((capo) => {
+  // Pigiami e costumi non si segnano: non avrebbe senso dire che li metti poco
+  return dati.capi.filter((capo) => trovaTipo(capo.tipo).categoria !== 'riposo').map((capo) => {
     const volte = dati.storico.filter((giorno) => giorno.idCapi.includes(capo.id)).map((giorno) => giorno.data).sort();
     const ultima = volte[volte.length - 1] || capo.aggiunto || dati.inizio || calcolaOggi();
     return { capo: capo, volte: volte.length, giorni: Math.max(0, contaGiorni(ultima)) };

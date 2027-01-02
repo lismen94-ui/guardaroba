@@ -306,6 +306,17 @@ const stampaRisposta = () => {
     return;
   }
 
+  if (trovaTipo(capoInProva.tipo).categoria === 'riposo') {
+    const senzaAbbinamenti = creaVuoto('Pigiami e costumi non si abbinano: qui decide solo il tuo gusto.');
+    const prendi = creaBottone('L\'ho comprato', () => compraCapo(prendi));
+    prendi.className = 'principale largo';
+    const scelte = document.createElement('div');
+    scelte.className = 'bottoni decidi';
+    scelte.append(prendi, creaBottone('Lascia stare', () => chiudiProva('')));
+    rispostaProva.append(senzaAbbinamenti, scelte);
+    return;
+  }
+
   const abbinamenti = trovaAbbinamenti(capoInProva);
   const quanti = abbinamenti.risultati.length;
   const parere = document.createElement('div');

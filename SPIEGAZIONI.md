@@ -148,6 +148,13 @@ Una tuta sono due capi con la stessa scritta in `completo`. Lo stylist con `elen
 - `zoneAccessori` dice dove sta un accessorio. Due insieme vanno bene solo in zone diverse: cintura e collana sì, sciarpa e collana no.
 - `calcolaVoci` prepara la lista "Non dimenticare". Salviamo solo le voci aggiunte e quelle tolte: le altre si ricalcolano a ogni viaggio.
 
+## Le persone (persone.js)
+
+- Ogni persona ha un **cassetto** nell'archivio: `dati` per la prima, `dati-...` per le altre. La variabile `dati` contiene sempre e solo quello aperto, quindi stylist, calendario e valigia non sono cambiati.
+- I disegni stanno in un cassetto comune. Per questo `salvaDati` controlla anche gli altri armadi prima di cancellarne uno.
+- Per i bambini `impostaRegole` cambia nome e gusto delle occasioni (Gioco, Scuola, Festa) ma non gli `id`. `perBambino` rende lo stylist meno severo su scarpe e colori.
+- `passaCapo` prima scrive e poi toglie: se qualcosa si rompe a metà, meglio un capo doppio che uno perso.
+
 ## Lo stile (style.css e cartella img)
 
 - I colori sono tutti variabili in `:root`: `--principale` è il bordeaux, `--sfondo` la carta. Cambiando quelle cambia l'app.

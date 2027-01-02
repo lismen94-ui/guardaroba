@@ -89,7 +89,7 @@ Non compare negli argomenti dell'esercizio sui metodi degli array:
 
 ## Le tabelle di stylist.js
 
-All'inizio del file ci sono tre tabelle: `scarpeAdatte`, `sopraAdatti` e `scarpeConSportivi`. Dicono quali capi possono stare insieme. **Per cambiare lo stile dell'app si parte da lì**: basta aggiungere o togliere una parola da un elenco.
+All'inizio del file ci sono quattro tabelle: `scarpeAdatte`, `sopraAdatti`, `scarpeConSportivi` e `stratiAdatti`. Dicono quali capi possono stare insieme. **Per cambiare lo stile dell'app si parte da lì**: basta aggiungere o togliere una parola da un elenco.
 
 Se aggiungi un nuovo tipo di pantalone o gonna in `dati.js`, dagli anche una riga in `scarpeAdatte`.
 
@@ -100,6 +100,11 @@ Se aggiungi un nuovo tipo di pantalone o gonna in `dati.js`, dagli anche una rig
 Un **vestito** prende il posto della parte sopra e il pantalone diventa `null`. Per questo `stylist.js` usa `trovaSotto`: restituisce il pantalone, oppure il vestito se il pantalone non c'è.
 
 **Borsa e accessorio** non entrano nelle combinazioni: si scelgono alla fine con `completaOutfit`. Provare ogni borsa con ogni outfit moltiplicherebbe i calcoli per niente.
+
+## La camicia sotto il maglione
+
+Il capo sotto si chiama `strato`. La tabella `stratiAdatti` dice cosa si può mettere sotto cosa, e `valutaStrato` controlla il resto: stagione, vestibilità, fantasie, colori e contrasto. Se non ci sta restituisce `null`, altrimenti dei punti.
+`aggiungiStrati` parte dai 300 outfit migliori e per ognuno prova al massimo quattro capi sotto. I limiti servono: in un armadio grande ogni possibilità in più moltiplica i calcoli.
 
 ## Cambiare un solo capo
 

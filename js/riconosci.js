@@ -123,18 +123,18 @@ const stampaRiconosciuto = (capo, risposta) => {
 };
 
 /*
-  riconosciConPazienza: l'uso gratuito di Google ha un limite al minuto.
-  Se lo si supera si aspetta e si riprova, al massimo tre volte.
+  riconosciConPazienza: l'uso gratuito di Google ha un limite al minuto, e a volte è sovraccarico.
+  Se nessun modello risponde si aspetta e si riprova, al massimo tre volte.
 */
 const riconosciConPazienza = async (capo) => {
   for (let tentativo = 1; tentativo <= 3; tentativo = tentativo + 1) {
     try {
       return await riconosciImmagine(capo.disegno);
     } catch (errore) {
-      if (errore.codice !== 429 || tentativo === 3 || !finestraRiconosci.open) {
+      if (!verificaRiprovabile(errore.codice) || tentativo === 3 || !finestraRiconosci.open) {
         throw errore;
       }
-      messaggioRiconosci.textContent = 'Google mi chiede di rallentare: riprendo da sola tra poco...';
+      messaggioRiconosci.textContent = 'Google è molto occupato: riprendo da sola tra poco, lascia aperto...';
       await aspetta(25);
     }
   }

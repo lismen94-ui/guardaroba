@@ -3,7 +3,8 @@
 
 const indirizzoGemini = 'https://generativelanguage.googleapis.com/v1beta/interactions';
 const modelloDisegno = 'gemini-nano-banana-2.1';
-const modelloRiconoscimento = 'gemini-3.8-flash';
+// Per riconoscere si provano in ordine: se uno è sovraccarico o ha finito le richieste gratuite, si passa al successivo
+const modelliRiconoscimento = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.8-flash'];
 
 // # Le funzioni
 
@@ -31,7 +32,7 @@ const riduciFoto = async (foto, latoMassimo = 1280) => {
 
 // Da un codice di errore a una frase che dice cosa fare
 const spiegaErrore = (codice, modello) => {
-  const soloRiconoscimento = modello === modelloRiconoscimento;
+  const soloRiconoscimento = modelliRiconoscimento.includes(modello);
   if (soloRiconoscimento && [400, 401, 403].includes(codice)) {
     return 'Google non accetta la chiave. Controlla di averla copiata tutta.';
   }
@@ -50,7 +51,7 @@ const spiegaErrore = (codice, modello) => {
   if (codice === 429) {
     return 'Hai raggiunto il limite di Google, o il pagamento non è attivo. Aspetta un minuto e riprova.';
   }
-  return 'Google in questo momento non risponde bene. Riprova tra poco.';
+  return `Google in questo momento è sovraccarico (codice ${codice}). Riprova tra poco.`;
 };
 
 /*
@@ -90,6 +91,7 @@ const inviaAGoogle = async (modello, fotoTesto, testo, chiave) => {
   try {
     risposta = await fetch(indirizzoGemini, {
       method: 'POST',
+      signal: AbortSignal.timeout(modelliRiconoscimento.includes(modello) ? 40000 : 180000), // dopo un po' si smette di aspettare
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': chiave },
       body: JSON.stringify({
         model: modello,
@@ -100,7 +102,10 @@ const inviaAGoogle = async (modello, fotoTesto, testo, chiave) => {
       })
     });
   } catch (errore) {
-    throw new Error('Non riesco a contattare Google: controlla la connessione.');
+    const scaduto = errore.name === 'TimeoutError';
+    const problema = new Error(scaduto ? spiegaErrore(504, modello) : 'Non riesco a contattare Google: controlla la connessione.');
+    problema.codice = scaduto ? 504 : -1; // -1: la richiesta non è nemmeno partita
+    throw problema;
   }
 
   if (!risposta.ok) {
@@ -142,6 +147,25 @@ const trovaTesto = (risposta) => {
   return testo;
 };
 
+// Errori che un altro modello potrebbe non avere: non disponibile, limite raggiunto, sovraccarico
+const verificaRiprovabile = (codice) => codice === 404 || codice === 429 || codice >= 500;
+
+// Fa la stessa domanda ai modelli dell'elenco, finché uno risponde
+const chiediRiconoscimento = async (fotoTesto, chiave) => {
+  let ultimoErrore;
+  for (const modello of modelliRiconoscimento) {
+    try {
+      return await inviaAGoogle(modello, fotoTesto, creaDomandaRiconoscimento(), chiave);
+    } catch (errore) {
+      if (!verificaRiprovabile(errore.codice)) {
+        throw errore; // per esempio la chiave sbagliata: con un altro modello sarebbe uguale
+      }
+      ultimoErrore = errore;
+    }
+  }
+  throw ultimoErrore;
+};
+
 /*
   riconosciCapo: chiede a Google che capo c'è nella foto
 
@@ -151,7 +175,7 @@ const trovaTesto = (risposta) => {
   3 - Controlla ogni valore: l'AI può inventare, noi accettiamo solo quelli previsti
 */
 const riconosciCapo = async (fotoTesto, chiave) => {
-  const testo = trovaTesto(await inviaAGoogle(modelloRiconoscimento, fotoTesto, creaDomandaRiconoscimento(), chiave));
+  const testo = trovaTesto(await chiediRiconoscimento(fotoTesto, chiave));
 
   let capo;
   try {

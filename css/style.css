@@ -78,8 +78,12 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 h2 { font-size: 26px; line-height: 1.2; }
 
 /* TITOLO */
-header { padding: calc(12px + env(safe-area-inset-top)) 16px 4px; text-align: center; }
+header { position: relative; max-width: 560px; margin: 0 auto; min-height: calc(66px + env(safe-area-inset-top)); padding: calc(12px + env(safe-area-inset-top)) 64px 4px; text-align: center; }
 h1 { display: inline-flex; align-items: center; gap: 8px; font-size: 38px; line-height: 1.2; }
+h1:has(.con-nome) { min-height: 46px; }
+h1 .con-nome { font-size: clamp(20px, 6vw, 28px); line-height: 1.1; text-wrap: balance; }
+h1:has(.con-nome) svg { flex-shrink: 0; width: 24px; }
+#bottone-persona { position: absolute; top: calc(13px + env(safe-area-inset-top)); right: 14px; width: 46px; height: 46px; min-height: 0; padding: 0; border: 2px solid var(--principale); font-family: var(--a-mano); font-size: 21px; color: var(--principale); }
 h1 svg { width: 30px; transform: rotate(8deg); }
 h1 svg, .cuore svg, .bottone-menu svg { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 
@@ -463,6 +467,16 @@ form label.bottone-file input { width: 100%; }
 }
 
 .anteprima img { max-width: 100%; max-height: 268px; }
+
+/* PERSONE */
+#elenco-persone { display: grid; gap: 10px; }
+.riga-persona { display: flex; align-items: center; gap: 14px; }
+.riga-persona button:first-child { flex: 1; text-align: left; font-family: var(--a-mano); font-size: 19px; }
+.riga-persona .attivo { color: #fff5e6; border-color: var(--principale); background-color: var(--principale); }
+.riga-persona .bottone-testo { min-height: 44px; }
+#elenco-persone > button { font-family: var(--a-mano); }
+#form-persona { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--linea); }
+#form-persona h3 { font-size: 20px; }
 
 /* RICONOSCIMENTO */
 .avviso .bottone-testo { min-height: 44px; color: var(--principale); }

@@ -75,6 +75,7 @@ const modificaColore = document.getElementById('modifica-colore');
 const modificaFantasia = document.getElementById('modifica-fantasia');
 const modificaVestibilita = document.getElementById('modifica-vestibilita');
 const modificaModello = document.getElementById('modifica-modello');
+const modificaCompleto = document.getElementById('modifica-completo');
 const modificaDescrizione = document.getElementById('modifica-descrizione');
 const messaggioModifica = document.getElementById('messaggio-modifica');
 const bottoneSalvaModifica = formModifica.querySelector('button[type="submit"]');
@@ -259,6 +260,7 @@ const apriModifica = (capo) => {
   modificaVestibilita.value = capo.vestibilita || 'regolare';
   aggiornaMenuModelli(modificaModello, capo.tipo, capo.modello);
   modificaDescrizione.value = capo.descrizione || '';
+  aggiornaMenuCompleto(); // completi.js
   messaggioModifica.textContent = '';
   ricordaNomeAutomatico();
   finestraModifica.showModal();
@@ -333,6 +335,7 @@ const salvaModifica = async (evento) => {
 
   const capiPrima = dati.capi;
   dati.capi = dati.capi.map((capo) => (capo.id === capoNuovo.id ? capoNuovo : capo));
+  dati.capi = collegaCompleto(dati.capi, capoNuovo.id, modificaCompleto.value);
   const cambiati = capoNuovo.disegno === capoInModifica.disegno ? [] : [capoNuovo.id];
 
   bottoneSalvaModifica.disabled = true;
@@ -363,6 +366,21 @@ const abbinaCapo = (capo) => {
   selectCapoFisso.value = capo.id;
   mostraSezione('oggi');
   proponiOutfit();
+
+  // Una tuta non va al lavoro: se per l'occasione scelta non c'è niente, prova le altre
+  const occasioneScelta = selectOccasione.value;
+  if (listaOutfit.children.length === 0) {
+    const altra = occasioni.find((occasione) => {
+      const scelte = { ...scelteAttuali, occasione: occasione.id };
+      return occasione.id !== occasioneScelta && creaClassifica(dati, scelte).length > 0;
+    });
+    if (altra) {
+      const primaScelta = selectOccasione.selectedOptions[0].textContent.toLowerCase();
+      selectOccasione.value = altra.id;
+      proponiOutfit();
+      messaggioOggi.textContent = `Per "${primaScelta}" non lo metterei. Te lo mostro per "${altra.etichetta.toLowerCase()}".`;
+    }
+  }
 };
 
 // # Outfit del giorno
@@ -1199,12 +1217,13 @@ const aggiungiCapo = async (evento) => {
 
   dati.daCopiare = contaDaCopiare() + 1; // prima di aggiungere il capo, altrimenti si conta due volte
   // I tre puntini copiano tutte le proprietà di capo nel nuovo oggetto
-  dati.capi.push({ id: crypto.randomUUID(), ...capo });
+  const capiPrima = dati.capi;
+  dati.capi = trovaCompletiEvidenti([...dati.capi, { id: crypto.randomUUID(), ...capo }]);
   bottoneSalvaCapo.disabled = true; // così un doppio tocco non salva due volte
   const salvato = await salvaEStampa();
   bottoneSalvaCapo.disabled = false;
   if (!salvato) {
-    dati.capi.pop();
+    dati.capi = capiPrima;
     dati.daCopiare = dati.daCopiare - 1;
     stampaArmadio();
     messaggioAggiungi.textContent = 'Non sono riuscito a salvare il capo.';
@@ -1325,7 +1344,10 @@ listaOutfit.addEventListener('scroll', aggiornaFrecce);
 bottoneMeteo.addEventListener('click', usaMeteo);
 formModifica.addEventListener('submit', salvaModifica);
 modificaFile.addEventListener('change', cambiaDisegno);
-modificaTipo.addEventListener('change', () => aggiornaMenuModelli(modificaModello, modificaTipo.value, modificaModello.value));
+modificaTipo.addEventListener('change', () => {
+  aggiornaMenuModelli(modificaModello, modificaTipo.value, modificaModello.value);
+  aggiornaMenuCompleto();
+});
 [modificaTipo, modificaColore, modificaFantasia, modificaModello].forEach((campo) => campo.addEventListener('change', aggiornaNomeModifica));
 document.getElementById('chiudi-modifica').addEventListener('click', () => finestraModifica.close());
 document.getElementById('abbina-capo').addEventListener('click', () => abbinaCapo(capoInModifica));
@@ -1386,6 +1408,7 @@ const avviaApp = async () => {
   try {
     dati = await leggiDati();
     archivioPronto = true;
+    await collegaEvidenti(); // completi.js
     stampaArmadio();
     proponiOutfit();
     aggiornaPromemoria();

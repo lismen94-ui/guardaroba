@@ -195,6 +195,7 @@ const riconosciTutti = async () => {
   messaggioRiconosci.textContent = saltati === 0
     ? `Fatto: ${fatti} capi riconosciuti.`
     : `Fatto: ${fatti} capi riconosciuti, ${saltati} no. Per quelli aprili e scrivi tu.`;
+  await collegaEvidenti();
   proponiOutfit();
 };
 

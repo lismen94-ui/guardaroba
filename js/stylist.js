@@ -77,6 +77,23 @@ const elencaTutto = (outfit) => [...elencaCapi(outfit), outfit.borsa, outfit.acc
 // Il capo che decide le scarpe: il pantalone, oppure il vestito
 const trovaSotto = (outfit) => outfit.pantalone || outfit.sopra;
 
+/*
+  trovaCompagnoCompleto: il pezzo che fa completo con il pantalone.
+  Può essere la parte sopra (una tuta) o la giacca (un tailleur). null = non è un completo.
+*/
+const trovaCompagnoCompleto = (outfit) => {
+  if (!outfit.pantalone || !outfit.pantalone.completo) {
+    return null;
+  }
+  return [outfit.sopra, outfit.giacca].find((capo) => capo && capo.completo === outfit.pantalone.completo) || null;
+};
+
+// Un completo nasce già abbinato: per colori e fantasie conta come un capo solo
+const elencaDaConfrontare = (outfit) => {
+  const compagno = trovaCompagnoCompleto(outfit);
+  return elencaCapi(outfit).filter((capo) => capo !== compagno);
+};
+
 const trovaAccesi = (capi) => capi.filter((capo) => trovaFamiglia(capo) === 'acceso');
 
 const calcolaEleganzaMedia = (outfit) => {
@@ -128,7 +145,11 @@ const verificaScarpe = (outfit) => {
   }
 
   const coloreScarpe = trovaFamiglia(outfit.scarpe);
-  const altriCapi = elencaCapi(outfit).filter((capo) => capo !== outfit.scarpe);
+  const altriCapi = elencaDaConfrontare(outfit).filter((capo) => capo !== outfit.scarpe);
+  // Sotto un completo una scarpa di più colori si può mettere: perde solo qualche punto
+  if (coloreScarpe === 'multicolore' && trovaCompagnoCompleto(outfit)) {
+    return true;
+  }
 
   if (coloreScarpe === 'multicolore' || coloreScarpe === 'acceso') {
     return altriCapi.every((capo) => !['multicolore', 'acceso'].includes(trovaFamiglia(capo)));
@@ -216,6 +237,9 @@ const verificaModello = (outfit) => {
   if (!outfit.pantalone) {
     return true; // un vestito non ha una parte sopra da controllare
   }
+  if (trovaCompagnoCompleto(outfit) === outfit.sopra) {
+    return true;
+  }
   const sopraVietato = (regole.sopraVietati || []).includes(outfit.sopra.tipo);
   return !sopraVietato && (regole.sopraAmpio || outfit.sopra.vestibilita !== 'ampia');
 };
@@ -239,11 +263,16 @@ const verificaOutfit = (outfit, temperatura) => {
     return false;
   }
 
-  if (capi.filter((capo) => capo.fantasia !== 'tintaUnita').length > 1) {
+  const daConfrontare = elencaDaConfrontare(outfit);
+  const scarpeDiCompleto = trovaCompagnoCompleto(outfit) && trovaFamiglia(outfit.scarpe) === 'multicolore';
+  // Le scarpe di più colori con un completo le ha già accettate verificaScarpe
+  const capiColorati = scarpeDiCompleto ? daConfrontare.filter((capo) => capo !== outfit.scarpe) : daConfrontare;
+
+  if (capiColorati.filter((capo) => capo.fantasia !== 'tintaUnita').length > 1) {
     return false;
   }
 
-  if (!verificaAccesi(capi) || !verificaScarpe(outfit) || !verificaModello(outfit)) {
+  if (!verificaAccesi(capiColorati) || !verificaScarpe(outfit) || !verificaModello(outfit)) {
     return false;
   }
 
@@ -255,7 +284,8 @@ const verificaOutfit = (outfit, temperatura) => {
   }
 
   const sopraAmmessi = sopraAdatti[tipoPantalone];
-  if (sopraAmmessi && !sopraAmmessi.includes(outfit.sopra.tipo)) {
+  const sopraDelCompleto = trovaCompagnoCompleto(outfit) === outfit.sopra;
+  if (sopraAmmessi && !sopraDelCompleto && !sopraAmmessi.includes(outfit.sopra.tipo)) {
     return false;
   }
 
@@ -293,11 +323,6 @@ const verificaOutfit = (outfit, temperatura) => {
 
 // # I controlli che danno punti
 
-// true se parte sopra e pantalone fanno parte dello stesso completo
-const verificaCompleto = (outfit) => {
-  return Boolean(outfit.pantalone) && Boolean(outfit.sopra.completo) && outfit.sopra.completo === outfit.pantalone.completo;
-};
-
 const controllaColori = (outfit) => {
   const accesi = trovaAccesi(elencaCapi(outfit));
   const multicolore = elencaCapi(outfit).find((capo) => trovaFamiglia(capo) === 'multicolore');
@@ -321,8 +346,9 @@ const controllaContrasto = (outfit) => {
   if (!outfit.pantalone) {
     return creaEsito(8, 'Un vestito è già un outfit completo: il resto lo accompagna.');
   }
-  if (verificaCompleto(outfit)) {
-    return creaEsito(28, 'Giacca e pantalone sono un completo: insieme stanno al loro meglio.');
+  const compagno = trovaCompagnoCompleto(outfit);
+  if (compagno) {
+    return creaEsito(28, `${compagno.nome} e ${outfit.pantalone.nome} sono un completo: insieme stanno al loro meglio.`);
   }
 
   const contrasto = calcolaContrasto(outfit.sopra, outfit.pantalone);
@@ -347,6 +373,9 @@ const controllaScarpe = (outfit) => {
   // Di un pantalone o gonna decorati qui conta solo il colore di fondo
   const pantalone = trovaFamigliaDiFondo(trovaSotto(outfit));
 
+  if (scarpe === 'multicolore' && trovaCompagnoCompleto(outfit)) {
+    return creaEsito(-8);
+  }
   if (scarpe === 'marrone' && ['navy', 'denim', 'beige'].includes(pantalone)) {
     return creaEsito(8, 'Le scarpe marroni scaldano il colore del pantalone.');
   }

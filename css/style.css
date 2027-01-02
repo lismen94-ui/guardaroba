@@ -190,26 +190,130 @@ summary { padding: 8px 0 12px; color: var(--testo-chiaro); }
 #frecce { justify-content: space-between; margin-top: 16px; }
 
 /* ARMADIO */
+/* Il mobile: cornice di legno, dentro lo sfondo chiaro su cui risaltano i capi */
 #lista-capi {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-  gap: 20px 14px;
+  --legno: #8b6547;
+  --legno-scuro: #6f4f37;
+  --legno-chiaro: #a67c5a;
   margin-bottom: 28px;
+  border: 10px solid var(--legno);
+  border-radius: 10px;
+  background-color: var(--legno);
+  box-shadow: 0 10px 24px rgba(34, 40, 43, 0.22);
 }
 
-.capo img {
-  display: block;
+#lista-capi:empty { display: none; }
+
+.scomparto { position: relative; background: linear-gradient(#b9c5c6, var(--palco) 70px); }
+
+.mensola {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 2px 4px 2px 6px;
+  color: #ffffff;
+  background: linear-gradient(var(--legno-chiaro), var(--legno) 5px, var(--legno) calc(100% - 4px), var(--legno-scuro));
+}
+
+.mensola h2 { font-size: 18px; font-weight: 600; }
+.mensola button { flex-shrink: 0; min-height: 44px; padding: 4px 10px; border: 0; font-size: 15px; text-decoration: underline; text-underline-offset: 3px; background: none; }
+.mensola button:focus-visible { outline-color: #ffffff; outline-offset: -3px; }
+
+/* La fila scorre di lato e si ferma sempre con un capo al centro.
+   Lo spazio ai bordi permette di centrare anche il primo e l'ultimo. */
+.fila {
+  --passo: 78px;
+  position: relative;
+  display: flex;
+  padding: 0 calc(50% - var(--passo) / 2);
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.fila::-webkit-scrollbar { display: none; }
+
+/* L'asta di metallo */
+.asta .fila { height: 262px; }
+.asta::before {
+  content: "";
+  position: absolute;
+  top: 64px;
+  left: 0;
+  right: 0;
+  height: 9px;
+  background: linear-gradient(#8f9698, #eef2f2 35%, #7c8385);
+  box-shadow: 0 3px 4px rgba(34, 40, 43, 0.25);
+}
+
+.posto {
+  --giro: 0;
+  position: relative;
+  flex: 0 0 var(--passo);
+  scroll-snap-align: center;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.posto:focus-visible { outline-offset: -3px; }
+
+/* appeso è più largo del suo posto: così i capi si coprono un po' come sull'asta vera.
+   --giro arriva da armadio.js: 0 davanti, -1 e 1 di taglio */
+.appeso {
+  --lontano: max(var(--giro), -1 * var(--giro));
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  width: 176px;
+  height: 246px;
+  margin-left: -88px;
+  transform:
+    translateX(calc(var(--giro) * 26px))
+    perspective(620px)
+    rotateY(calc(var(--giro) * -62deg))
+    scale(calc(1 - var(--lontano) * 0.06));
+  transform-origin: 50% 12px;
+}
+
+.gruccia { position: absolute; top: 0; left: 50%; width: 100px; margin-left: -50px; }
+.gruccia.mollette { z-index: 1; width: 92px; margin-left: -46px; }
+
+.appeso img {
+  position: absolute;
+  top: 31px;
+  left: 0;
   width: 100%;
-  aspect-ratio: 4 / 5;
-  padding: 12px;
+  height: 205px;
   object-fit: contain;
-  border-radius: 16px;
-  background-color: var(--palco);
+  object-position: top;
+  filter: drop-shadow(0 5px 5px rgba(34, 40, 43, 0.28)) brightness(calc(1 - var(--lontano) * 0.1));
 }
 
-.capo .bottoni { gap: 6px; }
-.capo p { margin: 8px 0; font-weight: 500; line-height: 1.25; overflow-wrap: anywhere; }
-.capo button { min-height: 44px; padding: 6px 12px; font-size: 15px; }
+.cartellino { min-height: 38px; padding: 4px 12px 12px; font-weight: 500; line-height: 1.25; text-align: center; }
+.nome-posto { display: none; }
+
+/* Il ripiano: i capi sono appoggiati, non girano */
+.ripiano .fila { --passo: 112px; height: 128px; }
+.ripiano .posto { height: 128px; }
+.ripiano .appeso { top: auto; bottom: 0; width: 108px; height: 112px; margin-left: -54px; transform: scale(calc(1 - var(--lontano) * 0.1)); transform-origin: 50% 100%; }
+.ripiano .appeso img { top: 0; height: 100%; object-position: bottom; }
+.ripiano .cartellino { min-height: 0; padding: 6px 12px; color: #ffffff; background: linear-gradient(var(--legno-chiaro), var(--legno) 5px); }
+
+/* "Vedi tutti": gli stessi capi uno accanto all'altro */
+.aperto::before, .aperto .gruccia, .aperto .cartellino { display: none; }
+.aperto .fila { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 16px 8px; height: auto; padding: 16px 8px; overflow: visible; }
+.aperto .posto { height: auto; }
+.aperto .appeso { position: static; display: block; width: auto; height: auto; margin: 0; transform: none; }
+.aperto .appeso img { position: static; height: auto; aspect-ratio: 4 / 5; object-position: center; filter: drop-shadow(0 3px 4px rgba(34, 40, 43, 0.22)); }
+.aperto .nome-posto { display: block; margin-top: 6px; font-size: 15px; line-height: 1.25; overflow-wrap: anywhere; }
 
 .bottone-file { display: inline-flex; align-items: center; position: relative; }
 .bottone-file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }

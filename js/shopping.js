@@ -53,7 +53,7 @@ const nomiCompagni = {
   3 - Lo stesso outfit può uscire più volte, e con giacche diverse: tienine uno, il migliore
   4 - Conta quanti capi diversi, per categoria, sono riusciti ad abbinarsi
 */
-const trovaAbbinamenti = (capo) => {
+const trovaAbbinamenti = (capo, temperature = [8, 16, 25]) => {
   const categoria = trovaTipo(capo.tipo).categoria;
   const rivali = categoria === 'vestito' ? ['vestito', 'sopra', 'pantalone'] : [categoria];
   const capi = dati.capi.filter((elemento) => !rivali.includes(trovaTipo(elemento.tipo).categoria));
@@ -61,7 +61,7 @@ const trovaAbbinamenti = (capo) => {
 
   const migliori = {};
   occasioni.forEach((occasione) => {
-    [8, 16, 25].forEach((temperatura) => {
+    temperature.forEach((temperatura) => {
       const scelte = { occasione: occasione.id, temperatura: temperatura, idCapoFisso: capo.id, oggi: calcolaOggi() };
       creaClassifica(datiProva, scelte).forEach((risultato) => {
         const outfit = risultato.outfit;
@@ -368,7 +368,7 @@ const compraCapo = async (bottone) => {
   const capiPrima = dati.capi;
   const pensatiPrima = dati.pensati;
   const daCopiarePrima = contaDaCopiare();
-  dati.capi = [...dati.capi, { ...capo, id: crypto.randomUUID() }];
+  dati.capi = [...dati.capi, { ...capo, id: crypto.randomUUID(), aggiunto: calcolaOggi() }];
   dati.pensati = (dati.pensati || []).filter((pensato) => pensato.idPensato !== idPensato);
   dati.daCopiare = daCopiarePrima + 1;
   if (!await salvaEStampa()) {

@@ -128,6 +128,9 @@ const mostraSezione = (idSezione) => {
       bottone.removeAttribute('aria-current');
     }
   });
+  if (idSezione === 'idee') {
+    mostraIdea(ideaAttuale); // outfit.js
+  }
 };
 
 const creaImmagine = (capo) => {
@@ -445,7 +448,7 @@ const bocciaOutfit = (outfit, motivo) => {
 const indossaOutfit = (outfit) => {
   // Un solo outfit al giorno: l'ultima scelta sostituisce la precedente
   dati.storico = dati.storico.filter((giorno) => giorno.data !== calcolaOggi());
-  dati.storico.push({ data: calcolaOggi(), idCapi: elencaTutto(outfit).map((capo) => capo.id) });
+  dati.storico.push({ data: calcolaOggi(), idCapi: elencaTutto(outfit).map((capo) => capo.id), posti: comprimiOutfit(outfit) });
   return salvaEStampa();
 };
 
@@ -636,11 +639,26 @@ const creaSchedaOutfit = (risultato) => {
     }
   };
 
+  // Il cuore pieno vuol dire "è nei preferiti". Toccandolo di nuovo lo si toglie
+  const aggiornaCuore = () => {
+    const salvato = Boolean(trovaPreferito(outfit));
+    bottoneMiPiace.classList.toggle('pieno', salvato);
+    bottoneMiPiace.setAttribute('aria-pressed', salvato);
+    bottoneNonMiPiace.disabled = salvato;
+  };
+
   const gestisciMiPiace = async () => {
+    const daTogliere = Boolean(trovaPreferito(outfit));
     bottoneMiPiace.disabled = true;
-    bottoneNonMiPiace.disabled = true;
-    bottoneMiPiace.classList.add('pieno');
-    stampaConferma(await votaOutfit(outfit, 1), 'Voto salvato: ne terrò conto dalla prossima proposta.');
+    if (daTogliere) {
+      togliPreferito(outfit);
+    } else {
+      aggiungiPreferito(outfit);
+    }
+    const salvato = await votaOutfit(outfit, daTogliere ? -1 : 1);
+    bottoneMiPiace.disabled = false;
+    aggiornaCuore();
+    stampaConferma(salvato, daTogliere ? 'Tolto dai preferiti.' : 'Salvato: lo ritrovi in Outfit, tra i preferiti.');
   };
 
   // Al posto dei bottoni chiede cosa non va: così l'app impara la cosa giusta
@@ -700,6 +718,7 @@ const creaSchedaOutfit = (risultato) => {
   const bottoni = document.createElement('div');
   bottoni.className = 'bottoni';
   const bottoniOutfit = [bottoneIndossa, bottoneCambia, bottoneNonMiPiace];
+  aggiornaCuore();
   bottoni.append(...bottoniOutfit);
 
   const testi = document.createElement('div');
@@ -1218,7 +1237,7 @@ const aggiungiCapo = async (evento) => {
   dati.daCopiare = contaDaCopiare() + 1; // prima di aggiungere il capo, altrimenti si conta due volte
   // I tre puntini copiano tutte le proprietà di capo nel nuovo oggetto
   const capiPrima = dati.capi;
-  dati.capi = trovaCompletiEvidenti([...dati.capi, { id: crypto.randomUUID(), ...capo }]);
+  dati.capi = trovaCompletiEvidenti([...dati.capi, { id: crypto.randomUUID(), ...capo, aggiunto: calcolaOggi() }]);
   bottoneSalvaCapo.disabled = true; // così un doppio tocco non salva due volte
   const salvato = await salvaEStampa();
   bottoneSalvaCapo.disabled = false;
@@ -1413,6 +1432,8 @@ const avviaApp = async () => {
     proponiOutfit();
     aggiornaPromemoria();
     stampaPensati(); // shopping.js
+    await segnaInizio(); // riscopri.js
+    stampaPromemoriaOggi(); // calendario.js
   } catch (errore) {
     console.warn('Armadio non leggibile.', errore);
     messaggioOggi.textContent = 'Non riesco ad aprire l\'armadio. Chiudi e riapri l\'app. Se usi la navigazione in incognito, esci: lì non si può salvare.';

@@ -87,6 +87,8 @@ const trovaImmagine = (risposta) => {
   3 - Altrimenti restituisci la risposta come oggetto
 */
 const inviaAGoogle = async (modello, fotoTesto, testo, chiave) => {
+  // La foto può mancare: per "Chiedi" basta il testo
+  const foto = fotoTesto ? [{ type: 'image', mime_type: 'image/jpeg', data: fotoTesto }] : [];
   let risposta;
   try {
     risposta = await fetch(indirizzoGemini, {
@@ -96,7 +98,7 @@ const inviaAGoogle = async (modello, fotoTesto, testo, chiave) => {
       body: JSON.stringify({
         model: modello,
         input: [
-          { type: 'image', mime_type: 'image/jpeg', data: fotoTesto },
+          ...foto,
           { type: 'text', text: testo }
         ]
       })
@@ -151,11 +153,11 @@ const trovaTesto = (risposta) => {
 const verificaRiprovabile = (codice) => codice === 404 || codice === 429 || codice >= 500;
 
 // Fa la stessa domanda ai modelli dell'elenco, finché uno risponde
-const chiediRiconoscimento = async (fotoTesto, chiave) => {
+const chiediConRiserva = async (fotoTesto, testo, chiave) => {
   let ultimoErrore;
   for (const modello of modelliRiconoscimento) {
     try {
-      return await inviaAGoogle(modello, fotoTesto, creaDomandaRiconoscimento(), chiave);
+      return await inviaAGoogle(modello, fotoTesto, testo, chiave);
     } catch (errore) {
       if (!verificaRiprovabile(errore.codice)) {
         throw errore; // per esempio la chiave sbagliata: con un altro modello sarebbe uguale
@@ -175,7 +177,7 @@ const chiediRiconoscimento = async (fotoTesto, chiave) => {
   3 - Controlla ogni valore: l'AI può inventare, noi accettiamo solo quelli previsti
 */
 const riconosciCapo = async (fotoTesto, chiave) => {
-  const testo = trovaTesto(await chiediRiconoscimento(fotoTesto, chiave));
+  const testo = trovaTesto(await chiediConRiserva(fotoTesto, creaDomandaRiconoscimento(), chiave));
 
   let capo;
   try {

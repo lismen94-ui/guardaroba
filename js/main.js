@@ -114,7 +114,13 @@ const mostraSezione = (idSezione) => {
     sezione.classList.toggle('nascosto', sezione.id !== idSezione);
   });
   bottoniMenu.forEach((bottone) => {
-    bottone.classList.toggle('attivo', bottone.dataset.sezione === idSezione);
+    const attivo = bottone.dataset.sezione === idSezione;
+    bottone.classList.toggle('attivo', attivo);
+    if (attivo) {
+      bottone.setAttribute('aria-current', 'page');
+    } else {
+      bottone.removeAttribute('aria-current');
+    }
   });
 };
 
@@ -563,6 +569,10 @@ const creaSchedaOutfit = (risultato) => {
   const titolo = document.createElement('h2');
   titolo.textContent = creaTitolo(outfit);
 
+  // Il foglietto strappato con il nome dell'outfit. Il cuore è "Mi piace"
+  const foglietto = document.createElement('div');
+  foglietto.className = 'foglietto';
+
   const elencoMotivi = document.createElement('ul');
   risultato.motivi.forEach((motivo) => {
     const riga = document.createElement('li');
@@ -585,12 +595,14 @@ const creaSchedaOutfit = (risultato) => {
   const gestisciMiPiace = async () => {
     bottoneMiPiace.disabled = true;
     bottoneNonMiPiace.disabled = true;
+    bottoneMiPiace.classList.add('pieno');
     stampaConferma(await votaOutfit(outfit, 1), 'Voto salvato: ne terrò conto dalla prossima proposta.');
   };
 
   // Al posto dei bottoni chiede cosa non va: così l'app impara la cosa giusta
   const chiediMotivo = () => {
     conferma.textContent = 'Cosa non va?';
+    bottoneMiPiace.disabled = true;
     const motivi = [{ id: 'scarpe', testo: 'Le scarpe lì sotto' }];
     if (outfit.pantalone) {
       motivi.push({ id: 'sopra', testo: 'Sopra con sotto' });
@@ -618,24 +630,37 @@ const creaSchedaOutfit = (risultato) => {
       dati.voti = prima.voti;
       dati.scartati = prima.scartati;
       stampaConferma(await salvaEStampa(), 'Annullato.');
-      bottoni.replaceChildren(bottoneMiPiace, bottoneNonMiPiace, bottoneIndossa);
+      bottoneMiPiace.disabled = false;
+      bottoni.replaceChildren(...bottoniOutfit);
     }));
     stampaConferma(await salvaEStampa(), spiegazioni[motivo]);
   };
 
-  const bottoneMiPiace = creaBottone('Mi piace', gestisciMiPiace);
+  const bottoneMiPiace = creaBottone('', gestisciMiPiace);
+  bottoneMiPiace.className = 'cuore';
+  bottoneMiPiace.setAttribute('aria-label', 'Mi piace');
+  bottoneMiPiace.innerHTML = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M15 28C8 20 3 15 5 9c2-5 8-5 11 1 2-7 9-8 11-3 2 6-5 12-12 21z"/></svg>';
+  foglietto.append(titolo, bottoneMiPiace);
+
   const bottoneNonMiPiace = creaBottone('Non mi piace', chiediMotivo);
   const bottoneIndossa = creaBottone('Lo metto oggi', async () => {
     stampaConferma(await indossaOutfit(outfit), 'Segnato: nei prossimi giorni ti proporrò altro.');
   });
+  bottoneIndossa.className = 'principale largo';
+  // Dopo l'ultimo outfit si ricomincia dal primo
+  const bottoneCambia = creaBottone('Cambia', () => {
+    const ultimo = calcolaPosizione() >= listaOutfit.children.length - 1;
+    spostaOutfit(ultimo ? -calcolaPosizione() : 1);
+  });
 
   const bottoni = document.createElement('div');
   bottoni.className = 'bottoni';
-  bottoni.append(bottoneMiPiace, bottoneNonMiPiace, bottoneIndossa);
+  const bottoniOutfit = [bottoneIndossa, bottoneCambia, bottoneNonMiPiace];
+  bottoni.append(...bottoniOutfit);
 
   const testi = document.createElement('div');
   testi.className = 'testi-outfit';
-  testi.append(titolo, elencoMotivi, conferma, bottoni);
+  testi.append(foglietto, conferma, bottoni, elencoMotivi);
 
   // Quando si cambia un capo, questa scheda viene sostituita da una nuova
   const sostituisci = (nuovoOutfit) => {
@@ -666,7 +691,8 @@ const creaSchedaOutfit = (risultato) => {
   const aiuto = document.createElement('p');
   aiuto.className = 'aiuto-palco';
   aiuto.textContent = 'Tocca un capo per cambiarlo';
-  figura.append(creaPalco(elencaTutto(outfit), cambia, outfit.strato), aiuto);
+  figura.append(creaPalco(elencaTutto(outfit), cambia, outfit.strato));
+  bottoni.after(aiuto);
 
   scheda.append(figura, testi);
   return scheda;
@@ -744,7 +770,7 @@ const proponiOutfit = () => {
   svuotaOutfit();
   const temperatura = Number(inputTemperatura.value);
   const occasione = occasioni.find((elemento) => elemento.id === selectOccasione.value);
-  riassuntoScelte.textContent = `${occasione.etichetta}, ${temperatura}°. Cambia`;
+  riassuntoScelte.textContent = `${occasione.etichetta}, ${temperatura}°`;
 
   const mancanti = trovaMancanti();
   if (mancanti.length > 0) {

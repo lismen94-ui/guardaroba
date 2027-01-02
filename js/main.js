@@ -134,42 +134,62 @@ const svuotaOutfit = () => {
 };
 
 /*
+  ordinaCapi: mette vicini i capi che si somigliano
+
   STEPS
-  1 - Svuota la lista e scrivi quanti capi ci sono
-  2 - Per ogni capo crea una scheda con disegno, nome e bottoni
+  1 - Copia l'array, perché sort cambia quello originale
+  2 - Prima conta il tipo, nell'ordine di dati.js: tutte le camicie insieme
+  3 - A parità di tipo, dal più chiaro al più scuro
+*/
+const ordinaCapi = (capi) => {
+  const trovaPosizione = (capo) => tipiCapo.indexOf(trovaTipo(capo.tipo));
+  return [...capi].sort((primo, secondo) => {
+    const differenzaTipo = trovaPosizione(primo) - trovaPosizione(secondo);
+    return differenzaTipo || calcolaTinta(secondo.colore).luminosita - calcolaTinta(primo.colore).luminosita;
+  });
+};
+
+// Divide l'armadio in gruppi, uno per categoria. Quelle vuote non compaiono
+const creaGruppi = () => {
+  return categorie
+    .map((categoria) => {
+      const capi = dati.capi.filter((capo) => trovaTipo(capo.tipo).categoria === categoria.id);
+      return { categoria: categoria, capi: ordinaCapi(capi) };
+    })
+    .filter((gruppo) => gruppo.capi.length > 0);
+};
+
+/*
+  STEPS
+  1 - Dividi i capi in gruppi
+  2 - Per ogni scomparto che ha almeno un capo, crealo (armadio.js) e mettilo nell'armadio
   3 - Aggiorna il menu "Parti da questo capo", tenendo la scelta fatta
 */
 const stampaArmadio = () => {
-  listaCapi.innerHTML = '';
+  const gruppi = creaGruppi();
   if (dati.capi.length === 0) {
     messaggioArmadio.textContent = 'L\'armadio è vuoto. Vai su Aggiungi per inserire il primo capo.';
   } else {
-    messaggioArmadio.textContent = `Capi nell'armadio: ${dati.capi.length}`;
+    messaggioArmadio.textContent = 'Scorri con il dito per sfogliare. Tocca un capo per abbinarlo o modificarlo.';
   }
 
-  dati.capi.forEach((capo) => {
-    const scheda = document.createElement('article');
-    scheda.className = 'capo';
-
-    // textContent e non innerHTML: così un testo scritto dall'utente non può diventare codice
-    const nome = document.createElement('p');
-    nome.textContent = capo.nome;
-
-    const bottoni = document.createElement('div');
-    bottoni.className = 'bottoni';
-    bottoni.append(
-      creaBottone('Abbina', () => abbinaCapo(capo)),
-      creaBottone('Modifica', () => apriModifica(capo))
-    );
-
-    scheda.append(creaImmagine(capo), nome, bottoni);
-    listaCapi.append(scheda);
+  listaCapi.innerHTML = '';
+  scomparti.forEach((scomparto) => {
+    const gruppo = gruppi.find((elemento) => elemento.categoria.id === scomparto.categoria);
+    if (gruppo) {
+      listaCapi.append(creaScomparto(scomparto, gruppo.categoria, gruppo.capi, (capo) => apriModifica(capo)));
+    }
   });
 
   const sceltaAttuale = selectCapoFisso.value;
   selectCapoFisso.innerHTML = '';
   aggiungiOpzione(selectCapoFisso, '', 'Nessuno in particolare');
-  dati.capi.forEach((capo) => aggiungiOpzione(selectCapoFisso, capo.id, capo.nome));
+  gruppi.forEach((gruppo) => {
+    const gruppoMenu = document.createElement('optgroup');
+    gruppoMenu.label = gruppo.categoria.etichetta;
+    gruppo.capi.forEach((capo) => aggiungiOpzione(gruppoMenu, capo.id, capo.nome));
+    selectCapoFisso.append(gruppoMenu);
+  });
   if (dati.capi.some((capo) => capo.id === sceltaAttuale)) {
     selectCapoFisso.value = sceltaAttuale;
   }
@@ -206,6 +226,7 @@ const apriModifica = (capo) => {
   disegnoModificato = capo.disegno;
   modificaDisegno.src = capo.disegno;
   modificaDisegno.alt = capo.nome;
+  document.getElementById('titolo-modifica').textContent = capo.nome;
   modificaFile.value = '';
   modificaTipo.value = capo.tipo;
   modificaNome.value = capo.nome;
@@ -310,6 +331,7 @@ const eliminaCapo = async (capoDaEliminare) => {
 
 // Dall'armadio: propone outfit costruiti attorno a quel capo
 const abbinaCapo = (capo) => {
+  finestraModifica.close();
   selectCapoFisso.value = capo.id;
   mostraSezione('oggi');
   proponiOutfit();
@@ -1238,6 +1260,7 @@ formModifica.addEventListener('submit', salvaModifica);
 modificaFile.addEventListener('change', cambiaDisegno);
 [modificaTipo, modificaColore, modificaFantasia].forEach((campo) => campo.addEventListener('change', aggiornaNomeModifica));
 document.getElementById('chiudi-modifica').addEventListener('click', () => finestraModifica.close());
+document.getElementById('abbina-capo').addEventListener('click', () => abbinaCapo(capoInModifica));
 document.getElementById('elimina-capo').addEventListener('click', () => eliminaCapo(capoInModifica));
 document.getElementById('chiudi-cambio').addEventListener('click', () => finestraCambio.close());
 bottoneEsporta.addEventListener('click', esportaDati);
